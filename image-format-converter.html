@@ -1,0 +1,264 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dayaan Image Format Converter</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px;
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+}
+.container { max-width: 650px; margin: auto; }
+h1 { color: #f4c76b; }
+.subtitle { color: #bdc9da; line-height: 1.5; }
+.panel {
+  background: #1c2b42;
+  border: 1px solid #34445c;
+  border-radius: 12px;
+  padding: 22px;
+  margin-top: 20px;
+}
+label {
+  display: block;
+  margin: 16px 0 8px;
+  font-weight: bold;
+}
+input, select, button {
+  width: 100%;
+  padding: 12px;
+  border-radius: 7px;
+  font-size: 15px;
+}
+input, select {
+  background: #101827;
+  color: white;
+  border: 1px solid #52647e;
+}
+button {
+  margin-top: 20px;
+  background: #f4c76b;
+  color: #17243a;
+  border: none;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:disabled { opacity: .5; cursor: not-allowed; }
+.preview {
+  display: block;
+  max-width: 100%;
+  max-height: 300px;
+  margin: 15px auto;
+  border-radius: 8px;
+}
+.result { line-height: 1.8; color: #bdc9da; }
+.success { color: #9bd6a5; font-weight: bold; }
+.download {
+  display: block;
+  text-align: center;
+  margin-top: 15px;
+  padding: 13px;
+  background: #9bd6a5;
+  color: #101827;
+  text-decoration: none;
+  border-radius: 7px;
+  font-weight: bold;
+}
+.note { color: #9baac0; font-size: 13px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Dayaan Image Format Converter</h1>
+  <p class="subtitle">Convert images between PNG, JPG and WebP formats directly in your browser.</p>
+
+  <div class="panel">
+    <label for="imageFile">Select Image File</label>
+    <input type="file" id="imageFile" accept="image/png,image/jpeg,image/webp">
+
+    <label for="outputFormat">Output Format</label>
+    <select id="outputFormat">
+      <option value="image/png">PNG</option>
+      <option value="image/jpeg">JPG</option>
+      <option value="image/webp">WebP</option>
+    </select>
+
+    <label for="quality">Output Quality (JPG / WebP)</label>
+    <select id="quality">
+      <option value="0.95">High Quality – 95%</option>
+      <option value="0.85" selected>Balanced – 85%</option>
+      <option value="0.70">Smaller File – 70%</option>
+    </select>
+
+    <button id="convertBtn" disabled>Convert Image</button>
+    <p id="status" class="result">Select an image to begin.</p>
+  </div>
+
+  <div class="panel" id="resultPanel" hidden>
+    <h2>Conversion Results</h2>
+    <img id="preview" class="preview" alt="Converted image preview">
+    <div id="details" class="result"></div>
+    <a id="download" class="download" download>Download Converted Image</a>
+  </div>
+
+  <p class="note">
+    Maximum input file size: 20 MB. Maximum image dimensions: 40 megapixels.
+    Transparent areas become white when converting to JPG.
+    PNG output does not use the quality setting.
+    Images are processed locally in your browser and are not uploaded to a server.
+  </p>
+</div>
+
+<script>
+const fileInput = document.getElementById("imageFile");
+const formatSelect = document.getElementById("outputFormat");
+const qualitySelect = document.getElementById("quality");
+const convertBtn = document.getElementById("convertBtn");
+const statusText = document.getElementById("status");
+const resultPanel = document.getElementById("resultPanel");
+const preview = document.getElementById("preview");
+const details = document.getElementById("details");
+const download = document.getElementById("download");
+
+let selectedFile = null;
+let currentUrl = null;
+
+fileInput.addEventListener("change", () => {
+  selectedFile = fileInput.files[0] || null;
+  resultPanel.hidden = true;
+
+  if (currentUrl) {
+    URL.revokeObjectURL(currentUrl);
+    currentUrl = null;
+  }
+
+  if (!selectedFile) {
+    convertBtn.disabled = true;
+    statusText.textContent = "Select an image to begin.";
+    return;
+  }
+
+  if (selectedFile.size > 20 * 1024 * 1024) {
+    selectedFile = null;
+    convertBtn.disabled = true;
+    statusText.textContent = "Error: Maximum file size is 20 MB.";
+    return;
+  }
+
+  if (!["image/png", "image/jpeg", "image/webp"].includes(selectedFile.type)) {
+    selectedFile = null;
+    convertBtn.disabled = true;
+    statusText.textContent = "Please select a PNG, JPG or WebP image.";
+    return;
+  }
+
+  convertBtn.disabled = false;
+  statusText.textContent = "Image selected: " + selectedFile.name;
+});
+
+convertBtn.addEventListener("click", () => {
+  if (!selectedFile) return;
+
+  convertBtn.disabled = true;
+  statusText.textContent = "Converting image...";
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    const img = new Image();
+
+    img.onload = () => {
+      const width = img.naturalWidth;
+      const height = img.naturalHeight;
+
+      if (!width || !height || width * height > 40000000) {
+        statusText.textContent = "Error: Image dimensions exceed 40 megapixels.";
+        convertBtn.disabled = false;
+        return;
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+
+      const ctx = canvas.getContext("2d");
+      const outputFormat = formatSelect.value;
+
+      if (outputFormat === "image/jpeg") {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      ctx.drawImage(img, 0, 0);
+
+      const quality = Number(qualitySelect.value);
+
+      canvas.toBlob(blob => {
+        if (!blob || blob.type !== outputFormat) {
+          statusText.textContent = "Conversion failed. Please try another format or image.";
+          convertBtn.disabled = false;
+          return;
+        }
+
+        if (currentUrl) URL.revokeObjectURL(currentUrl);
+        currentUrl = URL.createObjectURL(blob);
+
+        const extension = outputFormat === "image/jpeg" ? "jpg" :
+          outputFormat === "image/webp" ? "webp" : "png";
+
+        const baseName = selectedFile.name.replace(/\.[^/.]+$/, "");
+
+        preview.src = currentUrl;
+        download.href = currentUrl;
+        download.download = baseName + "-converted." + extension;
+
+        details.innerHTML =
+          "<p><strong>Original format:</strong> " + selectedFile.type.replace("image/", "").toUpperCase() + "</p>" +
+          "<p><strong>Converted format:</strong> " + extension.toUpperCase() + "</p>" +
+          "<p><strong>Dimensions:</strong> " + width + " × " + height + " pixels</p>" +
+          "<p><strong>Original size:</strong> " + formatSize(selectedFile.size) + "</p>" +
+          "<p><strong>Converted size:</strong> " + formatSize(blob.size) + "</p>" +
+          "<p><strong>Size change:</strong> " + sizeChange(selectedFile.size, blob.size) + "</p>";
+
+        resultPanel.hidden = false;
+        statusText.innerHTML = '<span class="success">Conversion completed successfully!</span>';
+        convertBtn.disabled = false;
+      }, outputFormat, outputFormat === "image/png" ? undefined : quality);
+    };
+
+    img.onerror = () => {
+      statusText.textContent = "Could not read this image. Please try another file.";
+      convertBtn.disabled = false;
+    };
+
+    img.src = reader.result;
+  };
+
+  reader.onerror = () => {
+    statusText.textContent = "Could not read the selected file.";
+    convertBtn.disabled = false;
+  };
+
+  reader.readAsDataURL(selectedFile);
+});
+
+function formatSize(bytes) {
+  return bytes < 1024 * 1024
+    ? (bytes / 1024).toFixed(2) + " KB"
+    : (bytes / (1024 * 1024)).toFixed(2) + " MB";
+}
+
+function sizeChange(original, converted) {
+  const difference = ((converted - original) / original) * 100;
+  if (difference < 0) return Math.abs(difference).toFixed(1) + "% smaller";
+  if (difference > 0) return difference.toFixed(1) + "% larger";
+  return "No change";
+}
+</script>
+</body>
+</html>
