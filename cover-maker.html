@@ -1,0 +1,81 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dayaan KDP Cover Maker</title>
+<style>
+body{font-family:Arial;background:#101827;color:white;padding:24px}
+.container{max-width:650px;margin:auto}
+h1{color:#f4c76b}
+.card{background:#1c2b42;padding:22px;border-radius:12px}
+label{display:block;margin-top:16px}
+input,select{width:100%;box-sizing:border-box;padding:12px;margin-top:7px;border-radius:6px;border:0}
+button{margin-top:20px;padding:13px;background:#f4c76b;border:0;border-radius:6px;font-weight:bold;cursor:pointer}
+.result{margin-top:20px;background:#243c50;padding:18px;border-radius:8px}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Dayaan KDP Cover Maker</h1>
+<p>Paperback cover dimension calculator</p>
+<div class="card">
+<label>Trim width (inches)</label>
+<input id="width" type="number" value="8.5" step="0.01">
+<label>Trim height (inches)</label>
+<input id="height" type="number" value="11" step="0.01">
+<label>Page count</label>
+<input id="pages" type="number" value="100" min="24">
+<label>Paper type</label>
+<select id="paper">
+<option value="white">White paper</option>
+<option value="cream">Cream paper</option>
+<option value="color">Color paper</option>
+</select>
+<label>Bleed</label>
+<select id="bleed">
+<option value="yes">With bleed</option>
+<option value="no">Without bleed</option>
+</select>
+<button onclick="calculate()">Calculate dimensions</button>
+<div class="result" id="result">Enter your book details and calculate.</div>
+</div>
+</div>
+<script>
+function calculate(){
+ const w=Number(document.getElementById('width').value);
+ const h=Number(document.getElementById('height').value);
+ const p=Number(document.getElementById('pages').value);
+ const paper=document.getElementById('paper').value;
+ const bleed=document.getElementById('bleed').value;
+ if(!w||!h||!Number.isInteger(p)||p<24){
+  alert("Enter valid dimensions and a whole page count of at least 24.");
+  return;
+ }
+ if(p>828){
+  alert("This calculator currently supports up to 828 pages. Check KDP limits for your trim and paper.");
+  return;
+ }
+ if(paper==="color"&&p<72){
+  alert("KDP standard and premium color paperbacks generally require at least 72 pages.");
+  return;
+ }
+ const spineRate=paper==="cream"?0.0025:0.002252;
+ const spine=p*spineRate;
+ const extra=bleed==="yes"?0.25:0;
+ const totalWidth=2*w+spine+0.25;
+ const totalHeight=h+extra;
+ document.getElementById('result').innerHTML=
+ `<h3>Calculated cover size</h3>
+ <p>Full cover width: <b>${totalWidth.toFixed(4)} inches</b></p>
+ <p>Full cover height: <b>${totalHeight.toFixed(4)} inches</b></p>
+ <p>Spine width: <b>${spine.toFixed(4)} inches</b></p>
+ <p>Front cover: ${w} × ${h} inches</p>
+ <p>Back cover: ${w} × ${h} inches</p>
+ <p>Bleed: ${bleed==="yes"?"0.125 inch on outside edges":"None"}</p>
+ <button onclick="navigator.clipboard.writeText('${totalWidth.toFixed(4)} × ${totalHeight.toFixed(4)} inches')">Copy cover dimensions</button>`;
+}
+</script>
+</body>
+</html>
