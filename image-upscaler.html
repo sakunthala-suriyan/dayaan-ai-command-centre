@@ -1,0 +1,211 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dayaan Image Upscaler</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#101827;color:#fff;font-family:Arial,sans-serif}
+.container{max-width:720px;margin:35px auto;background:#1c2b42;padding:30px;border-radius:16px}
+h1{text-align:center;color:#f4c76b;margin-bottom:8px}
+.subtitle{text-align:center;color:#c5ceda;margin-bottom:28px}
+label{display:block;margin:18px 0 8px;font-weight:bold}
+input,select,button{width:100%;padding:13px;border-radius:8px;border:1px solid #52647b;background:#101827;color:white;font-size:15px}
+input[type=file]{padding:10px}
+button{background:#e6b94f;color:#172235;font-weight:bold;border:0;cursor:pointer;margin-top:20px}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:hover:not(:disabled){background:#f5cf75}
+.preview{margin-top:20px;text-align:center}
+.preview img{max-width:100%;max-height:300px;object-fit:contain;border-radius:8px}
+.info{background:#101827;padding:14px;border-radius:8px;margin-top:15px;color:#d8e0eb;line-height:1.6}
+.result{display:none;margin-top:24px;padding:18px;background:#101827;border-radius:10px}
+.download{display:block;text-align:center;background:#e6b94f;color:#172235;text-decoration:none;font-weight:bold;padding:14px;border-radius:8px;margin-top:15px}
+.note{font-size:13px;color:#aebdce;line-height:1.6;margin-top:20px}
+.status{margin-top:15px;color:#f4c76b;text-align:center}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Dayaan Image Upscaler</h1>
+<p class="subtitle">Enlarge your images with high-quality resizing.</p>
+
+<label for="file">Select Image</label>
+<input type="file" id="file" accept="image/png,image/jpeg,image/webp">
+
+<div class="preview" id="preview" style="display:none">
+<img id="previewImg" alt="Selected image preview">
+<div class="info" id="imageInfo"></div>
+</div>
+
+<label for="scale">Upscale Size</label>
+<select id="scale">
+<option value="2">2× Larger</option>
+<option value="3">3× Larger</option>
+<option value="4">4× Larger</option>
+</select>
+
+<label for="format">Output Format</label>
+<select id="format">
+<option value="image/png">PNG – High quality</option>
+<option value="image/jpeg">JPG – Smaller file</option>
+<option value="image/webp">WebP – Smaller file</option>
+</select>
+
+<label for="quality">Image Quality (JPG / WebP)</label>
+<select id="quality">
+<option value="0.95">High – 95%</option>
+<option value="0.85" selected>Balanced – 85%</option>
+<option value="0.70">Smaller File – 70%</option>
+</select>
+
+<button id="upscaleBtn" disabled>Upscale Image</button>
+<div class="status" id="status"></div>
+
+<div class="result" id="result">
+<h3>Upscaling Complete!</h3>
+<div id="resultInfo"></div>
+<a id="download" class="download" download="dayaan-upscaled.png">Download Upscaled Image</a>
+</div>
+
+<p class="note">
+Your images are processed locally in your browser. No upload to a server is required.
+<br><br>
+Note: This tool uses high-quality resizing, not AI detail reconstruction. Enlarging an image does not restore details that were absent in the original. Maximum output: 40 megapixels and 12,000 pixels per side.
+</p>
+</div>
+
+<script>
+const fileInput = document.getElementById("file");
+const preview = document.getElementById("preview");
+const previewImg = document.getElementById("previewImg");
+const imageInfo = document.getElementById("imageInfo");
+const upscaleBtn = document.getElementById("upscaleBtn");
+const statusBox = document.getElementById("status");
+const result = document.getElementById("result");
+const download = document.getElementById("download");
+
+let selectedFile = null;
+let imageUrl = null;
+let outputUrl = null;
+let originalImage = null;
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + " bytes";
+  if (bytes < 1048576) return (bytes / 1024).toFixed(2) + " KB";
+  return (bytes / 1048576).toFixed(2) + " MB";
+}
+
+fileInput.addEventListener("change", () => {
+  const file = fileInput.files[0];
+
+  selectedFile = null;
+  originalImage = null;
+  upscaleBtn.disabled = true;
+  preview.style.display = "none";
+  result.style.display = "none";
+  statusBox.textContent = "";
+
+  if (imageUrl) URL.revokeObjectURL(imageUrl);
+  if (outputUrl) URL.revokeObjectURL(outputUrl);
+
+  if (!file) return;
+
+  if (!["image/png","image/jpeg","image/webp"].includes(file.type)) {
+    statusBox.textContent = "Please select a PNG, JPG or WebP image.";
+    return;
+  }
+
+  if (file.size > 20 * 1024 * 1024) {
+    statusBox.textContent = "Maximum input file size is 20 MB.";
+    return;
+  }
+
+  imageUrl = URL.createObjectURL(file);
+  const img = new Image();
+
+  img.onload = () => {
+    selectedFile = file;
+    originalImage = img;
+    previewImg.src = imageUrl;
+    imageInfo.textContent =
+      "Original dimensions: " + img.naturalWidth + " × " +
+      img.naturalHeight + " px | File size: " + formatSize(file.size);
+    preview.style.display = "block";
+    upscaleBtn.disabled = false;
+  };
+
+  img.onerror = () => {
+    statusBox.textContent = "Unable to read this image. Please try another file.";
+    URL.revokeObjectURL(imageUrl);
+    imageUrl = null;
+  };
+
+  img.src = imageUrl;
+});
+
+upscaleBtn.addEventListener("click", async () => {
+  if (!originalImage || !selectedFile) return;
+
+  const factor = Number(document.getElementById("scale").value);
+  const width = originalImage.naturalWidth * factor;
+  const height = originalImage.naturalHeight * factor;
+
+  if (width > 12000 || height > 12000 || width * height > 40000000) {
+    statusBox.textContent =
+      "Output is too large. Choose a smaller upscale size.";
+    return;
+  }
+
+  upscaleBtn.disabled = true;
+  statusBox.textContent = "Processing image...";
+  result.style.display = "none";
+
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas is not supported.");
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(originalImage, 0, 0, width, height);
+
+    const format = document.getElementById("format").value;
+    const quality = Number(document.getElementById("quality").value);
+
+    const blob = await new Promise((resolve, reject) => {
+      canvas.toBlob(
+        value => value ? resolve(value) : reject(new Error("Image export failed.")),
+        format,
+        quality
+      );
+    });
+
+    if (outputUrl) URL.revokeObjectURL(outputUrl);
+    outputUrl = URL.createObjectURL(blob);
+
+    const extension = format === "image/png" ? "png" :
+      format === "image/webp" ? "webp" : "jpg";
+
+    download.href = outputUrl;
+    download.download = "dayaan-upscaled." + extension;
+
+    document.getElementById("resultInfo").textContent =
+      "New dimensions: " + width + " × " + height + " px | Output size: " +
+      formatSize(blob.size);
+
+    result.style.display = "block";
+    statusBox.textContent = "Image upscaled successfully!";
+  } catch (error) {
+    statusBox.textContent = error.message || "Unable to upscale this image.";
+  } finally {
+    upscaleBtn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
