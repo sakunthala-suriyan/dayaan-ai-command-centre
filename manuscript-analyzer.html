@@ -6,131 +6,105 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dayaan AI Manuscript Analyzer</title>
 <script src="https://unpkg.com/mammoth@1.9.0/mammoth.browser.min.js"></script>
-
 <style>
 * { box-sizing: border-box; }
-body {
-  margin: 0; padding: 25px;
-  font-family: Arial, sans-serif;
-  background: #101827; color: white;
-}
-.container { max-width: 1000px; margin: auto; }
-header, .panel, .result-section {
-  background: #1b293e; padding: 22px;
-  border-radius: 12px; margin-bottom: 20px;
-}
-header { background: #17243a; }
-h1 { margin-top: 0; }
-input[type=file] {
-  display: block; width: 100%; padding: 12px;
-  margin: 15px 0; background: #26364d;
-  color: white; border-radius: 7px;
-}
-button {
-  padding: 12px 20px; border: none;
-  border-radius: 7px; cursor: pointer;
-  font-weight: bold; margin: 5px 5px 5px 0;
-}
-.primary { background: #14b8a6; color: #071b20; }
-.secondary { background: #475569; color: white; }
-button:disabled { opacity: .5; cursor: not-allowed; }
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(150px,1fr));
-  gap: 12px;
-}
-.stat {
-  background: #26364d; padding: 18px;
-  border-radius: 9px; text-align: center;
-}
-.stat strong {
-  display: block; font-size: 27px;
-  color: #2dd4bf; margin-bottom: 7px;
-}
-.result-section h2 { color: #5eead4; font-size: 19px; }
-.result-section li {
-  margin-bottom: 12px; line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.note { color: #cbd5e1; line-height: 1.6; }
-.warning { color: #fbbf24; line-height: 1.6; }
-#error { color: #fca5a5; margin-top: 12px; }
-#results { display: none; }
-footer {
-  color: #94a3b8; text-align: center;
-  padding: 20px; font-size: 13px;
-}
+body { margin:0; padding:25px; font-family:Arial,sans-serif; background:#101827; color:white; }
+.container { max-width:1000px; margin:auto; }
+header,.panel,.result-section { background:#1b293e; padding:22px; border-radius:12px; margin-bottom:20px; }
+header { background:#17243a; }
+h1 { margin-top:0; }
+input[type=file] { display:block; width:100%; padding:12px; margin:15px 0; background:#26364d; color:white; border-radius:7px; }
+button { padding:12px 20px; border:none; border-radius:7px; cursor:pointer; font-weight:bold; margin:5px 5px 5px 0; }
+.primary { background:#14b8a6; color:#071b20; }
+.secondary { background:#475569; color:white; }
+button:disabled { opacity:.5; cursor:not-allowed; }
+.stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+.stat { background:#26364d; padding:18px; border-radius:9px; text-align:center; }
+.stat strong { display:block; font-size:27px; color:#2dd4bf; margin-bottom:7px; }
+.result-section h2 { color:#5eead4; font-size:19px; }
+.result-section li { margin-bottom:12px; line-height:1.5; overflow-wrap:anywhere; }
+.note { color:#cbd5e1; line-height:1.6; }
+.warning { color:#fbbf24; line-height:1.6; }
+#error { color:#fca5a5; margin-top:12px; }
+#results { display:none; }
+footer { color:#94a3b8; text-align:center; padding:20px; font-size:13px; }
 @media(max-width:600px) {
-  body { padding: 12px; }
-  header, .panel, .result-section { padding: 16px; }
+ body { padding:12px; }
+ header,.panel,.result-section { padding:16px; }
 }
 </style>
 </head>
-
 <body>
 <div class="container">
 
 <header>
-  <h1>📚 Dayaan AI Manuscript Analyzer</h1>
-  <p>Review manuscript statistics and identify possible writing issues before publishing.</p>
+<h1>📚 Dayaan AI Manuscript Analyzer</h1>
+<p>Review manuscript statistics, writing issues and formatting before publishing.</p>
 </header>
 
 <div class="panel">
-  <h3>Select Your Manuscript</h3>
-  <p class="note">Supported formats: TXT and DOCX. Files are processed locally in your browser.</p>
-  <input type="file" id="fileInput" accept=".txt,.docx">
-  <p id="fileName" class="note">No file selected.</p>
-  <button class="primary" id="analyzeBtn" disabled>Analyze Manuscript</button>
-  <button class="secondary" id="clearBtn">Clear</button>
-  <p id="error"></p>
+<h3>Select Your Manuscript</h3>
+<p class="note">Supported formats: TXT and DOCX. Files are processed locally in your browser.</p>
+<input type="file" id="fileInput" accept=".txt,.docx">
+<p id="fileName" class="note">No file selected.</p>
+<button class="primary" id="analyzeBtn" disabled>Analyze Manuscript</button>
+<button class="secondary" id="clearBtn">Clear</button>
+<p id="error"></p>
 </div>
 
 <div id="results">
 
-  <div class="panel">
-    <h2>Analysis Overview</h2>
-    <div class="stats">
-      <div class="stat"><strong id="wordCount">0</strong>Total Words</div>
-      <div class="stat"><strong id="charCount">0</strong>Characters</div>
-      <div class="stat"><strong id="sentenceCount">0</strong>Estimated Sentences</div>
-      <div class="stat"><strong id="paragraphCount">0</strong>Prose Paragraphs</div>
-    </div>
-    <p id="documentNote" class="note"></p>
-  </div>
+<div class="panel">
+<h2>Analysis Overview</h2>
+<div class="stats">
+<div class="stat"><strong id="wordCount">0</strong>Total Words</div>
+<div class="stat"><strong id="charCount">0</strong>Characters</div>
+<div class="stat"><strong id="sentenceCount">0</strong>Estimated Sentences</div>
+<div class="stat"><strong id="paragraphCount">0</strong>Prose Paragraphs</div>
+</div>
+<p id="documentNote" class="note"></p>
+</div>
 
-  <div class="result-section">
-    <h2>1. Repeated Words</h2>
-    <p class="note">Adjacent repeated words in normal paragraphs and list items.</p>
-    <ul id="repeatedWords"></ul>
-  </div>
+<div class="result-section">
+<h2>1. Repeated Words</h2>
+<p class="note">Adjacent repeated words in normal paragraphs and list items.</p>
+<ul id="repeatedWords"></ul>
+</div>
 
-  <div class="result-section">
-    <h2>2. Frequently Used Words</h2>
-    <p class="note">Common words are excluded. Frequent words are not automatically errors.</p>
-    <ul id="frequentWords"></ul>
-  </div>
+<div class="result-section">
+<h2>2. Frequently Used Words</h2>
+<p class="note">Common words are excluded. Frequent words are not automatically errors.</p>
+<ul id="frequentWords"></ul>
+</div>
 
-  <div class="result-section">
-    <h2>3. Long Sentences</h2>
-    <p class="note">Sentences containing more than 30 words. Table contents and headings are excluded.</p>
-    <ul id="longSentences"></ul>
-  </div>
+<div class="result-section">
+<h2>3. Long Sentences</h2>
+<p class="note">Sentences containing more than 30 words. Headings and table contents are excluded.</p>
+<ul id="longSentences"></ul>
+</div>
 
-  <div class="result-section">
-    <h2>4. Empty or Short Paragraphs</h2>
-    <p class="note">Short prose paragraphs are listed for manual review. They may be intentional.</p>
-    <ul id="shortParagraphs"></ul>
-  </div>
+<div class="result-section">
+<h2>4. Empty or Short Paragraphs</h2>
+<p class="note">Short prose paragraphs are listed for manual review. They may be intentional.</p>
+<ul id="shortParagraphs"></ul>
+</div>
 
-  <div class="result-section">
-    <h2>5. Analysis Limitations</h2>
-    <p class="warning">
-      This is a basic text analysis tool, not an AI proofreader.
-      It cannot reliably detect plagiarism, originality, AI-generated writing,
-      factual errors or all grammar mistakes. Sentence detection is estimated.
-      Always review your manuscript manually.
-    </p>
-  </div>
+<div class="result-section">
+<h2>5. Formatting & Layout Checker</h2>
+<p class="note">Checks document structure and possible spacing issues. Review flagged items manually.</p>
+<ul id="formattingChecks"></ul>
+<p class="warning" id="formattingLimitations"></p>
+</div>
+
+<div class="result-section">
+<h2>6. Analysis Limitations</h2>
+<p class="warning">
+This is a basic text analysis tool, not an AI proofreader.
+It cannot reliably detect plagiarism, originality, AI-generated writing,
+factual errors or all grammar mistakes. Sentence detection is estimated.
+Always review your manuscript manually.
+</p>
+</div>
 
 </div>
 
@@ -163,245 +137,276 @@ const commonWords = new Set([
 ]);
 
 fileInput.addEventListener("change", () => {
-  selectedFile = fileInput.files[0] || null;
-  errorBox.textContent = "";
-  results.style.display = "none";
+selectedFile = fileInput.files[0] || null;
+errorBox.textContent = "";
+results.style.display = "none";
 
-  if (!selectedFile) {
-    fileName.textContent = "No file selected.";
-    analyzeBtn.disabled = true;
-    return;
-  }
+if (!selectedFile) {
+fileName.textContent = "No file selected.";
+analyzeBtn.disabled = true;
+return;
+}
 
-  const extension = selectedFile.name.split(".").pop().toLowerCase();
+const extension = selectedFile.name.split(".").pop().toLowerCase();
 
-  if (!["txt","docx"].includes(extension)) {
-    fileName.textContent = "Unsupported file.";
-    errorBox.textContent = "Please select a TXT or DOCX file.";
-    analyzeBtn.disabled = true;
-    return;
-  }
+if (!["txt","docx"].includes(extension)) {
+fileName.textContent = "Unsupported file.";
+errorBox.textContent = "Please select a TXT or DOCX file.";
+analyzeBtn.disabled = true;
+return;
+}
 
-  if (selectedFile.size > 10 * 1024 * 1024) {
-    errorBox.textContent = "Maximum file size is 10 MB.";
-    analyzeBtn.disabled = true;
-    return;
-  }
+if (selectedFile.size > 10 * 1024 * 1024) {
+errorBox.textContent = "Maximum file size is 10 MB.";
+analyzeBtn.disabled = true;
+return;
+}
 
-  fileName.textContent = "Selected: " + selectedFile.name;
-  analyzeBtn.disabled = false;
+fileName.textContent = "Selected: " + selectedFile.name;
+analyzeBtn.disabled = false;
 });
 
 function countWords(text) {
-  return text.match(/[\p{L}\p{N}]+(?:['’][\p{L}]+)?/gu) || [];
+return text.match(/[\p{L}\p{N}]+(?:['’][\p{L}]+)?/gu) || [];
 }
 
 function showList(id, items, emptyMessage) {
-  const list = document.getElementById(id);
-  list.innerHTML = "";
+const list = document.getElementById(id);
+list.innerHTML = "";
 
-  if (!items.length) {
-    const li = document.createElement("li");
-    li.textContent = emptyMessage;
-    list.appendChild(li);
-    return;
-  }
+if (!items.length) {
+const li = document.createElement("li");
+li.textContent = emptyMessage;
+list.appendChild(li);
+return;
+}
 
-  items.forEach(item => {
-    const li = document.createElement("li");
-    li.textContent = item;
-    list.appendChild(li);
-  });
+items.forEach(item => {
+const li = document.createElement("li");
+li.textContent = item;
+list.appendChild(li);
+});
+}
+
+function inspectTextFormatting(text) {
+const normalized = text.replace(/\r\n?/g,"\n");
+const lines = normalized.split("\n");
+const blankLines = lines.filter(line => !line.trim()).length;
+const repeatedBlankLines = (normalized.match(/\n[ \t]*\n[ \t]*\n+/g) || []).length;
+const singleLineBreaks = (normalized.match(/(?<!\n)\n(?!\n)/g) || []).length;
+const longLines = lines.filter(line => line.length > 180 && line.trim()).length;
+
+const checks = [];
+
+checks.push("Blank lines detected: " + blankLines + ".");
+checks.push("Groups of multiple consecutive blank lines: " + repeatedBlankLines + ".");
+checks.push("Single line breaks detected: " + singleLineBreaks + ".");
+checks.push("Very long text lines (over 180 characters): " + longLines + ".");
+
+if (repeatedBlankLines > 0) {
+checks.push("Review consecutive blank lines. Some may create excessive spacing.");
+} else {
+checks.push("No groups of excessive consecutive blank lines detected.");
+}
+
+if (longLines > 0) {
+checks.push("Some lines are unusually long. Check whether paragraphs or headings need separation.");
+} else {
+checks.push("No unusually long text lines detected.");
+}
+
+return checks;
 }
 
 async function extractDocument(file) {
-  const extension = file.name.split(".").pop().toLowerCase();
+const extension = file.name.split(".").pop().toLowerCase();
 
-  if (extension === "txt") {
-    const text = await file.text();
-    const paragraphs = text
-      .replace(/\r\n?/g,"\n")
-      .split(/\n\s*\n/)
-      .map(p => p.trim())
-      .filter(Boolean);
+if (extension === "txt") {
+const text = await file.text();
+const normalized = text.replace(/\r\n?/g,"\n");
+const paragraphs = normalized.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
 
-    return {
-      fullText: text,
-      prose: paragraphs,
-      lists: [],
-      shortParagraphs: paragraphs,
-      note: "TXT file: paragraphs are separated by blank lines. Headings and tables may need manual review."
-    };
-  }
+return {
+fullText: text,
+prose: paragraphs,
+lists: [],
+shortParagraphs: paragraphs,
+formatting: inspectTextFormatting(text),
+formattingLimitations: "TXT files do not preserve Word page layout, margins, font styles or alignment. Single line breaks may be intentional."
+};
+}
 
-  if (extension === "docx") {
-    if (typeof mammoth === "undefined") {
-      throw new Error("DOCX library could not load. Check your internet connection and try again.");
-    }
+if (extension === "docx") {
+if (typeof mammoth === "undefined") {
+throw new Error("DOCX library could not load. Check your internet connection and try again.");
+}
 
-    const buffer = await file.arrayBuffer();
-    const result = await mammoth.convertToHtml({arrayBuffer: buffer});
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(result.value,"text/html");
+const buffer = await file.arrayBuffer();
+const result = await mammoth.convertToHtml({arrayBuffer:buffer});
+const parser = new DOMParser();
+const doc = parser.parseFromString(result.value,"text/html");
 
-    const fullText = doc.body.textContent || "";
+const fullText = doc.body.textContent || "";
+const outsideTable = element => !element.closest("table");
 
-    // Exclude tables when collecting prose and lists.
-    const outsideTable = element => !element.closest("table");
+const proseElements = [...doc.body.querySelectorAll("p")].filter(outsideTable);
+const headingElements = [...doc.body.querySelectorAll("h1,h2,h3,h4,h5,h6")].filter(outsideTable);
+const listElements = [...doc.body.querySelectorAll("li")].filter(outsideTable);
+const tableElements = [...doc.body.querySelectorAll("table")];
+const breakElements = [...doc.body.querySelectorAll("br")];
 
-    const proseElements = [...doc.body.querySelectorAll("p")]
-      .filter(outsideTable);
+const prose = proseElements.map(el => el.textContent.trim()).filter(Boolean);
+const lists = listElements.map(el => el.textContent.trim()).filter(Boolean);
+const headings = headingElements.map(el => el.textContent.trim()).filter(Boolean);
 
-    const headingElements = [...doc.body.querySelectorAll("h1,h2,h3,h4,h5,h6")]
-      .filter(outsideTable);
+const emptyParagraphs = proseElements.filter(el => !el.textContent.trim()).length;
+const manualBreaks = breakElements.length;
+const orderedLists = [...doc.body.querySelectorAll("ol")].length;
+const unorderedLists = [...doc.body.querySelectorAll("ul")].length;
 
-    const listElements = [...doc.body.querySelectorAll("li")]
-      .filter(outsideTable);
+const formatting = [
+"Prose paragraphs detected: " + prose.length + ".",
+"Headings detected: " + headings.length + ".",
+"List items detected: " + lists.length + ".",
+"Tables detected: " + tableElements.length + ".",
+"Empty paragraphs detected: " + emptyParagraphs + ".",
+"Manual line breaks detected: " + manualBreaks + ".",
+"Numbered lists detected: " + orderedLists + ".",
+"Bulleted lists detected: " + unorderedLists + "."
+];
 
-    const prose = proseElements
-      .map(el => el.textContent.trim())
-      .filter(Boolean);
+if (emptyParagraphs > 0) {
+formatting.push("Review empty paragraphs. They may create unnecessary blank space.");
+} else {
+formatting.push("No empty paragraphs detected in the extracted document structure.");
+}
 
-    const lists = listElements
-      .map(el => el.textContent.trim())
-      .filter(Boolean);
+if (headings.length === 0) {
+formatting.push("No heading styles were detected. Check that chapter headings use Word heading styles.");
+} else {
+formatting.push("Heading elements were detected. Review their levels and consistency in Word.");
+}
 
-    const headings = headingElements
-      .map(el => el.textContent.trim())
-      .filter(Boolean);
+if (lists.length > 0) {
+formatting.push("List items were detected. Check bullet and numbering consistency in Word.");
+} else {
+formatting.push("No list items were detected. If your document contains lists, check their formatting in Word.");
+}
 
-    return {
-      fullText,
-      prose,
-      lists,
-      shortParagraphs: prose,
-      note: "DOCX: word count includes headings, lists and tables. Sentence and repeated-word checks use normal paragraphs and list items. Headings and table contents are excluded from those checks. Detected " +
-        prose.length + " prose paragraphs, " + headings.length +
-        " headings and " + listElements.length + " list items."
-    };
-  }
+return {
+fullText,
+prose,
+lists,
+shortParagraphs:prose,
+formatting,
+formattingLimitations:"DOCX checks use the document structure extracted by Mammoth. This tool cannot reliably inspect page margins, fonts, text alignment, page numbers, headers, footers, page breaks, bleed or actual visual spacing. Open the document in Word to verify these."
+};
+}
 
-  throw new Error("Unsupported file format.");
+throw new Error("Unsupported file format.");
 }
 
 function analyzeDocument(data) {
-  const allWords = countWords(data.fullText);
-  const analysisBlocks = [...data.prose, ...data.lists];
+const allWords = countWords(data.fullText);
+const analysisBlocks = [...data.prose,...data.lists];
 
-  document.getElementById("wordCount").textContent = allWords.length.toLocaleString();
-  document.getElementById("charCount").textContent = data.fullText.length.toLocaleString();
-  document.getElementById("paragraphCount").textContent = data.prose.length.toLocaleString();
-  document.getElementById("documentNote").textContent = data.note;
+document.getElementById("wordCount").textContent = allWords.length.toLocaleString();
+document.getElementById("charCount").textContent = data.fullText.length.toLocaleString();
+document.getElementById("paragraphCount").textContent = data.prose.length.toLocaleString();
+document.getElementById("documentNote").textContent = data.note || "";
 
-  // Estimate sentences separately in each paragraph/list item.
-  const sentences = [];
+const sentences = [];
 
-  analysisBlocks.forEach(block => {
-    const parts = block.match(/[^.!?]+[.!?]+["'”’)]*|[^.!?]+$/g) || [];
-    parts.forEach(part => {
-      const sentence = part.trim();
-      if (countWords(sentence).length > 0) {
-        sentences.push(sentence);
-      }
-    });
-  });
-
-  document.getElementById("sentenceCount").textContent =
-    sentences.length.toLocaleString();
-
-  // Repeated adjacent words, checked within each block.
-  const repeated = [];
-
-  analysisBlocks.forEach(block => {
-    const regex = /\b([\p{L}\p{N}]+)\s+([\p{L}\p{N}]+)\b/giu;
-    let match;
-
-    while ((match = regex.exec(block)) !== null) {
-      if (match[1].toLowerCase() === match[2].toLowerCase()) {
-        repeated.push('"' + match[1] + " " + match[2] + '" — ' + block.slice(0,180));
-      }
-    }
-  });
-
-  showList("repeatedWords", repeated.slice(0,30),
-    "No adjacent repeated words found.");
-
-  // Frequent words across the entire document.
-  const frequency = {};
-
-  allWords.forEach(word => {
-    const normalized = word.toLowerCase();
-
-    if (normalized.length > 2 && !commonWords.has(normalized)) {
-      frequency[normalized] = (frequency[normalized] || 0) + 1;
-    }
-  });
-
-  const frequent = Object.entries(frequency)
-    .filter(([,count]) => count >= 5)
-    .sort((a,b) => b[1] - a[1])
-    .slice(0,15)
-    .map(([word,count]) => '"' + word + '" — ' + count + " times");
-
-  showList("frequentWords", frequent,
-    "No frequently used words found.");
-
-  // Long sentences.
-  const long = sentences
-    .filter(sentence => countWords(sentence).length > 30)
-    .slice(0,20);
-
-  showList("longSentences", long,
-    "No long sentences found.");
-
-  // Short prose paragraphs only.
-  const short = data.shortParagraphs
-    .filter(paragraph => {
-      const count = countWords(paragraph).length;
-      return count > 0 && count < 5;
-    })
-    .slice(0,30);
-
-  showList("shortParagraphs", short,
-    "No paragraphs shorter than five words found.");
-}
-
-analyzeBtn.addEventListener("click", async () => {
-  if (!selectedFile) return;
-
-  errorBox.textContent = "";
-  results.style.display = "none";
-  analyzeBtn.disabled = true;
-  analyzeBtn.textContent = "Analyzing...";
-
-  try {
-    const data = await extractDocument(selectedFile);
-
-    if (!data.fullText.trim()) {
-      throw new Error("No readable text was found in this file.");
-    }
-
-    analyzeDocument(data);
-    results.style.display = "block";
-    results.scrollIntoView({behavior:"smooth"});
-
-  } catch (error) {
-    errorBox.textContent = error.message ||
-      "Something went wrong while analyzing the file.";
-  } finally {
-    analyzeBtn.disabled = false;
-    analyzeBtn.textContent = "Analyze Manuscript";
-  }
+analysisBlocks.forEach(block => {
+const parts = block.match(/[^.!?]+[.!?]+["'”’)]*|[^.!?]+$/g) || [];
+parts.forEach(part => {
+const sentence = part.trim();
+if (countWords(sentence).length > 0) sentences.push(sentence);
+});
 });
 
-clearBtn.addEventListener("click", () => {
-  fileInput.value = "";
-  selectedFile = null;
-  fileName.textContent = "No file selected.";
-  errorBox.textContent = "";
-  results.style.display = "none";
-  analyzeBtn.disabled = true;
-  analyzeBtn.textContent = "Analyze Manuscript";
+document.getElementById("sentenceCount").textContent = sentences.length.toLocaleString();
+
+const repeated = [];
+
+analysisBlocks.forEach(block => {
+const regex = /\b([\p{L}\p{N}]+)\s+([\p{L}\p{N}]+)\b/giu;
+let match;
+while ((match = regex.exec(block)) !== null) {
+if (match[1].toLowerCase() === match[2].toLowerCase()) {
+repeated.push('"' + match[1] + " " + match[2] + '" — ' + block.slice(0,180));
+}
+}
+});
+
+showList("repeatedWords",repeated.slice(0,30),"No adjacent repeated words found.");
+
+const frequency = {};
+
+allWords.forEach(word => {
+const normalized = word.toLowerCase();
+if (normalized.length > 2 && !commonWords.has(normalized)) {
+frequency[normalized] = (frequency[normalized] || 0) + 1;
+}
+});
+
+const frequent = Object.entries(frequency)
+.filter(([,count]) => count >= 5)
+.sort((a,b) => b[1]-a[1])
+.slice(0,15)
+.map(([word,count]) => '"' + word + '" — ' + count + " times");
+
+showList("frequentWords",frequent,"No frequently used words found.");
+
+const long = sentences.filter(sentence => countWords(sentence).length > 30).slice(0,20);
+showList("longSentences",long,"No long sentences found.");
+
+const short = data.shortParagraphs.filter(paragraph => {
+const count = countWords(paragraph).length;
+return count > 0 && count < 5;
+}).slice(0,30);
+
+showList("shortParagraphs",short,"No paragraphs shorter than five words found.");
+
+showList("formattingChecks",data.formatting,"No formatting checks available.");
+document.getElementById("formattingLimitations").textContent = data.formattingLimitations;
+}
+
+analyzeBtn.addEventListener("click",async () => {
+if (!selectedFile) return;
+
+errorBox.textContent = "";
+results.style.display = "none";
+analyzeBtn.disabled = true;
+analyzeBtn.textContent = "Analyzing...";
+
+try {
+const data = await extractDocument(selectedFile);
+
+if (!data.fullText.trim()) {
+throw new Error("No readable text was found in this file.");
+}
+
+analyzeDocument(data);
+results.style.display = "block";
+results.scrollIntoView({behavior:"smooth"});
+
+} catch(error) {
+errorBox.textContent = error.message || "Something went wrong while analyzing the file.";
+} finally {
+analyzeBtn.disabled = false;
+analyzeBtn.textContent = "Analyze Manuscript";
+}
+});
+
+clearBtn.addEventListener("click",() => {
+fileInput.value = "";
+selectedFile = null;
+fileName.textContent = "No file selected.";
+errorBox.textContent = "";
+results.style.display = "none";
+analyzeBtn.disabled = true;
+analyzeBtn.textContent = "Analyze Manuscript";
 });
 </script>
 </body>
