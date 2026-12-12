@@ -1,0 +1,295 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dayaan PDF to Image Converter</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 25px;
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+}
+
+.container {
+  max-width: 750px;
+  margin: 30px auto;
+  background: #17243a;
+  padding: 30px;
+  border-radius: 14px;
+}
+
+h1 { color: #f0c66b; }
+
+p { color: #cbd5e1; line-height: 1.6; }
+
+label {
+  display: block;
+  margin-top: 20px;
+  margin-bottom: 8px;
+  font-weight: bold;
+}
+
+input, select, button {
+  width: 100%;
+  padding: 12px;
+  border-radius: 7px;
+  border: 1px solid #52627a;
+  font-size: 15px;
+}
+
+input, select {
+  background: #101827;
+  color: white;
+}
+
+button {
+  margin-top: 22px;
+  background: #e5b957;
+  color: #17243a;
+  font-weight: bold;
+  border: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.note {
+  margin-top: 18px;
+  padding: 12px;
+  background: #22334d;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+#status { margin-top: 18px; }
+
+#results { margin-top: 25px; }
+
+.page {
+  background: #22334d;
+  padding: 15px;
+  margin-top: 15px;
+  border-radius: 8px;
+}
+
+.page img {
+  display: block;
+  max-width: 100%;
+  max-height: 350px;
+  margin: 12px auto;
+  background: white;
+}
+
+.download {
+  display: inline-block;
+  width: auto;
+  padding: 10px 16px;
+  margin-top: 8px;
+  text-decoration: none;
+  color: #17243a;
+  background: #e5b957;
+  border-radius: 6px;
+  font-weight: bold;
+}
+
+.back {
+  display: inline-block;
+  margin-top: 20px;
+  color: #f0c66b;
+  text-decoration: none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>PDF to Image Converter</h1>
+
+<p>Convert PDF pages into high-quality JPG or PNG images directly in your browser.</p>
+
+<label for="pdfFile">Select PDF File</label>
+<input type="file" id="pdfFile" accept="application/pdf,.pdf">
+
+<label for="format">Image Format</label>
+<select id="format">
+  <option value="jpeg">JPG</option>
+  <option value="png">PNG</option>
+</select>
+
+<label for="quality">Image Quality</label>
+<select id="quality">
+  <option value="1">Standard</option>
+  <option value="1.5" selected>High Quality</option>
+  <option value="2">Very High Quality</option>
+</select>
+
+<button id="convertBtn" disabled>Convert PDF to Images</button>
+
+<p id="status">Select a PDF file to begin.</p>
+
+<div id="results"></div>
+
+<div class="note">
+  <strong>Privacy:</strong> Your PDF is processed locally in your browser. It is not uploaded to a server.
+  <br><br>
+  Maximum PDF size: 30 MB. Maximum pages: 50.
+</div>
+
+<a class="back" href="index.html">← Back to Dashboard</a>
+
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+const pdfFile = document.getElementById("pdfFile");
+const convertBtn = document.getElementById("convertBtn");
+const statusText = document.getElementById("status");
+const results = document.getElementById("results");
+
+let selectedFile = null;
+
+pdfFile.addEventListener("change", () => {
+  selectedFile = pdfFile.files[0];
+  results.innerHTML = "";
+
+  if (!selectedFile) {
+    convertBtn.disabled = true;
+    statusText.textContent = "Select a PDF file to begin.";
+    return;
+  }
+
+  if (selectedFile.type !== "application/pdf" &&
+      !selectedFile.name.toLowerCase().endsWith(".pdf")) {
+    selectedFile = null;
+    convertBtn.disabled = true;
+    statusText.textContent = "Please select a valid PDF file.";
+    return;
+  }
+
+  if (selectedFile.size > 30 * 1024 * 1024) {
+    selectedFile = null;
+    convertBtn.disabled = true;
+    statusText.textContent = "File exceeds the 30 MB limit.";
+    return;
+  }
+
+  convertBtn.disabled = false;
+  statusText.textContent =
+    "Selected: " + selectedFile.name +
+    " (" + (selectedFile.size / 1024 / 1024).toFixed(2) + " MB)";
+});
+
+convertBtn.addEventListener("click", async () => {
+  if (!selectedFile) return;
+
+  convertBtn.disabled = true;
+  results.innerHTML = "";
+  statusText.textContent = "Loading PDF...";
+
+  try {
+    const data = await selectedFile.arrayBuffer();
+
+    const pdf = await pdfjsLib.getDocument({
+      data: new Uint8Array(data)
+    }).promise;
+
+    if (pdf.numPages > 50) {
+      throw new Error("This tool supports a maximum of 50 pages.");
+    }
+
+    const format = document.getElementById("format").value;
+    const scale = Number(document.getElementById("quality").value);
+    const mimeType = format === "png" ? "image/png" : "image/jpeg";
+    const extension = format === "png" ? "png" : "jpg";
+
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+      statusText.textContent =
+        "Converting page " + pageNumber + " of " + pdf.numPages + "...";
+
+      const page = await pdf.getPage(pageNumber);
+      const viewport = page.getViewport({ scale });
+
+      if (viewport.width * viewport.height > 40000000) {
+        throw new Error(
+          "Page " + pageNumber +
+          " is too large at this quality setting. Choose a lower quality."
+        );
+      }
+
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d");
+
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+
+      await page.render({
+        canvasContext: context,
+        viewport: viewport
+      }).promise;
+
+      const blob = await new Promise((resolve, reject) => {
+        canvas.toBlob(result => {
+          if (result) resolve(result);
+          else reject(new Error("Could not create image."));
+        }, mimeType, 0.92);
+      });
+
+      const imageUrl = URL.createObjectURL(blob);
+      const imageName =
+        selectedFile.name.replace(/\.pdf$/i, "") +
+        "-page-" + pageNumber + "." + extension;
+
+      const card = document.createElement("div");
+      card.className = "page";
+
+      const heading = document.createElement("strong");
+      heading.textContent = "Page " + pageNumber;
+
+      const preview = document.createElement("img");
+      preview.src = imageUrl;
+      preview.alt = "Converted page " + pageNumber;
+
+      const download = document.createElement("a");
+      download.href = imageUrl;
+      download.download = imageName;
+      download.className = "download";
+      download.textContent = "Download " + extension.toUpperCase();
+
+      card.appendChild(heading);
+      card.appendChild(preview);
+      card.appendChild(download);
+      results.appendChild(card);
+
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+
+    statusText.textContent =
+      "Conversion completed! " + pdf.numPages + " pages converted.";
+
+  } catch (error) {
+    statusText.textContent = "Error: " + error.message;
+  } finally {
+    convertBtn.disabled = false;
+  }
+});
+</script>
+
+</body>
+</html>
