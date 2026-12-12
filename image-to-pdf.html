@@ -1,0 +1,289 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dayaan Image to PDF Converter</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#101827;color:white;font-family:Arial,sans-serif}
+.container{max-width:720px;margin:35px auto;background:#1c2b42;padding:30px;border-radius:16px}
+h1{text-align:center;color:#f4c76b}
+.subtitle{text-align:center;color:#c5ceda;margin-bottom:28px}
+label{display:block;margin:20px 0 8px;font-weight:bold}
+input,select,button{width:100%;padding:13px;border-radius:8px;border:1px solid #52647b;background:#101827;color:white;font-size:15px}
+input[type=file]{padding:10px}
+button{background:#e6b94f;color:#172235;font-weight:bold;border:0;cursor:pointer;margin-top:22px}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:hover:not(:disabled){background:#f5cf75}
+.info{background:#101827;padding:14px;border-radius:8px;margin-top:16px;color:#d8e0eb;line-height:1.6}
+.file-list{margin-top:15px;color:#d8e0eb;font-size:14px;line-height:1.8;overflow-wrap:anywhere}
+.status{text-align:center;color:#f4c76b;margin-top:16px;line-height:1.5}
+.result{display:none;margin-top:22px;padding:18px;background:#101827;border-radius:10px;text-align:center}
+.download{display:block;text-align:center;background:#e6b94f;color:#172235;text-decoration:none;font-weight:bold;padding:14px;border-radius:8px;margin-top:15px}
+.note{font-size:13px;color:#aebdce;line-height:1.6;margin-top:22px}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>Dayaan Image to PDF Converter</h1>
+<p class="subtitle">Convert multiple images into one PDF document.</p>
+
+<label for="files">Select Images</label>
+<input type="file" id="files" accept="image/png,image/jpeg,image/webp" multiple>
+
+<div class="info" id="fileInfo">
+Select PNG, JPG or WebP images. You can select multiple images.
+</div>
+
+<div class="file-list" id="fileList"></div>
+
+<label for="pageSize">PDF Page Size</label>
+<select id="pageSize">
+<option value="a4">A4</option>
+<option value="letter">US Letter</option>
+<option value="original">Original Image Size</option>
+</select>
+
+<label for="orientation">Page Orientation</label>
+<select id="orientation">
+<option value="auto">Auto – Match image orientation</option>
+<option value="portrait">Portrait</option>
+<option value="landscape">Landscape</option>
+</select>
+
+<label for="margin">Page Margin</label>
+<select id="margin">
+<option value="10">10 mm – Standard</option>
+<option value="5">5 mm – Small</option>
+<option value="0">No Margin</option>
+</select>
+
+<button id="convertBtn" disabled>Convert to PDF</button>
+<div class="status" id="status"></div>
+
+<div class="result" id="result">
+<h3>PDF Created Successfully!</h3>
+<div id="resultInfo"></div>
+<a id="download" class="download" href="#">Download PDF</a>
+</div>
+
+<p class="note">
+Images are processed locally in your browser. They are not uploaded to a server.
+<br><br>
+Each image is placed on a separate PDF page. Images are fitted within the selected page size while maintaining their proportions.
+<br><br>
+Supported formats: PNG, JPG and WebP. Maximum 20 images, 20 MB per image. Very large images may require more browser memory.
+</p>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+
+<script>
+const fileInput = document.getElementById("files");
+const fileInfo = document.getElementById("fileInfo");
+const fileList = document.getElementById("fileList");
+const convertBtn = document.getElementById("convertBtn");
+const statusBox = document.getElementById("status");
+const result = document.getElementById("result");
+const download = document.getElementById("download");
+
+let selectedFiles = [];
+let pdfUrl = null;
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + " bytes";
+  if (bytes < 1048576) return (bytes / 1024).toFixed(2) + " KB";
+  return (bytes / 1048576).toFixed(2) + " MB";
+}
+
+fileInput.addEventListener("change", () => {
+  selectedFiles = [];
+  convertBtn.disabled = true;
+  result.style.display = "none";
+  statusBox.textContent = "";
+  fileList.textContent = "";
+
+  if (pdfUrl) {
+    URL.revokeObjectURL(pdfUrl);
+    pdfUrl = null;
+  }
+
+  const files = Array.from(fileInput.files || []);
+  if (!files.length) {
+    fileInfo.textContent = "No images selected.";
+    return;
+  }
+
+  if (files.length > 20) {
+    fileInfo.textContent = "Please select no more than 20 images.";
+    fileInput.value = "";
+    return;
+  }
+
+  const validTypes = ["image/png", "image/jpeg", "image/webp"];
+  const invalid = files.find(file =>
+    !validTypes.includes(file.type) || file.size > 20 * 1024 * 1024
+  );
+
+  if (invalid) {
+    fileInfo.textContent =
+      "Unsupported file or file larger than 20 MB: " + invalid.name;
+    fileInput.value = "";
+    return;
+  }
+
+  selectedFiles = files;
+
+  fileInfo.textContent =
+    files.length + " image(s) selected. Total size: " +
+    formatSize(files.reduce((sum, file) => sum + file.size, 0));
+
+  fileList.textContent = files.map((file, index) =>
+    (index + 1) + ". " + file.name + " (" + formatSize(file.size) + ")"
+  ).join("\n");
+
+  convertBtn.disabled = false;
+});
+
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(img);
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Unable to read image: " + file.name));
+    };
+
+    img.src = url;
+  });
+}
+
+convertBtn.addEventListener("click", async () => {
+  if (!selectedFiles.length) return;
+
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    statusBox.textContent =
+      "PDF library could not load. Check your internet connection and refresh.";
+    return;
+  }
+
+  convertBtn.disabled = true;
+  result.style.display = "none";
+
+  let doc = null;
+
+  try {
+    const { jsPDF } = window.jspdf;
+    const pageSize = document.getElementById("pageSize").value;
+    const orientationChoice = document.getElementById("orientation").value;
+    const margin = Number(document.getElementById("margin").value);
+
+    for (let i = 0; i < selectedFiles.length; i++) {
+      statusBox.textContent =
+        "Processing image " + (i + 1) + " of " + selectedFiles.length + "...";
+
+      const img = await loadImage(selectedFiles[i]);
+      const imgWidth = img.naturalWidth;
+      const imgHeight = img.naturalHeight;
+
+      if (imgWidth * imgHeight > 40000000) {
+        throw new Error("Image is too large to process: " + selectedFiles[i].name);
+      }
+
+      const isLandscape = imgWidth > imgHeight;
+      let orientation = orientationChoice === "auto"
+        ? (isLandscape ? "landscape" : "portrait")
+        : orientationChoice;
+
+      let format = pageSize === "original"
+        ? [imgWidth * 25.4 / 96, imgHeight * 25.4 / 96]
+        : pageSize;
+
+      if (pageSize !== "original" && orientation === "landscape") {
+        format = pageSize;
+      }
+
+      if (!doc) {
+        doc = new jsPDF({
+          orientation,
+          unit: "mm",
+          format,
+          compress: true
+        });
+      } else {
+        doc.addPage(format, orientation);
+      }
+
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+
+      const availableWidth = pageWidth - margin * 2;
+      const availableHeight = pageHeight - margin * 2;
+
+      if (availableWidth <= 0 || availableHeight <= 0) {
+        throw new Error("Page margin is too large.");
+      }
+
+      const scale = Math.min(
+        availableWidth / imgWidth,
+        availableHeight / imgHeight
+      );
+
+      const drawWidth = imgWidth * scale;
+      const drawHeight = imgHeight * scale;
+
+      const x = (pageWidth - drawWidth) / 2;
+      const y = (pageHeight - drawHeight) / 2;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = imgWidth;
+      canvas.height = imgHeight;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Browser canvas is unavailable.");
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, imgWidth, imgHeight);
+      ctx.drawImage(img, 0, 0, imgWidth, imgHeight);
+
+      const imageData = canvas.toDataURL("image/jpeg", 0.92);
+      doc.addImage(imageData, "JPEG", x, y, drawWidth, drawHeight);
+
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+
+    const pdfBlob = doc.output("blob");
+
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    pdfUrl = URL.createObjectURL(pdfBlob);
+
+    download.href = pdfUrl;
+    download.download = "dayaan-images.pdf";
+
+    document.getElementById("resultInfo").textContent =
+      selectedFiles.length + " image(s) converted into one PDF. File size: " +
+      formatSize(pdfBlob.size);
+
+    result.style.display = "block";
+    statusBox.textContent = "PDF conversion completed successfully!";
+  } catch (error) {
+    statusBox.textContent =
+      error.message || "Something went wrong during conversion.";
+  } finally {
+    convertBtn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
