@@ -137,11 +137,13 @@ button.secondary {
 <div id="result"></div>
 </div>
 
+
 <script>
 const checks = document.querySelectorAll('input[type="checkbox"]');
+const storageKey = 'dayaanKDPBookCheckerProgress';
 
 function updateProgress() {
-  const completed = document.querySelectorAll('input[type="checkbox"]:checked').length;
+  const completed = Array.from(checks).filter(check => check.checked).length;
   const total = checks.length;
   const percent = Math.round((completed / total) * 100);
 
@@ -151,30 +153,54 @@ function updateProgress() {
   document.getElementById('progressBar').style.width = percent + '%';
 }
 
+function saveProgress() {
+  const progress = Array.from(checks).map(check => check.checked);
+  localStorage.setItem(storageKey, JSON.stringify(progress));
+}
+
+function loadProgress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+
+    if (Array.isArray(saved)) {
+      checks.forEach((check, index) => {
+        check.checked = saved[index] === true;
+      });
+    }
+  } catch (error) {
+    localStorage.removeItem(storageKey);
+  }
+
+  updateProgress();
+}
+
 checks.forEach(check => {
-  check.addEventListener('change', updateProgress);
+  check.addEventListener('change', () => {
+    saveProgress();
+    updateProgress();
+  });
 });
 
 function showResult() {
-  const completed = document.querySelectorAll('input[type="checkbox"]:checked').length;
+  const completed = Array.from(checks).filter(check => check.checked).length;
   const total = checks.length;
   const result = document.getElementById('result');
 
-  if (completed === total) {
-    result.textContent = 'All checklist items completed! Your book is ready for a final manual review.';
-  } else {
-    result.textContent = `${total - completed} checks still need attention. Complete them before your final review.`;
-  }
+  result.textContent = completed === total
+    ? 'All checklist items completed! Your book is ready for a final manual review.'
+    : `${total - completed} checks still need attention. Complete them before your final review.`;
 }
 
 function resetChecks() {
   checks.forEach(check => check.checked = false);
+  localStorage.removeItem(storageKey);
   document.getElementById('result').textContent = '';
   updateProgress();
 }
 
-updateProgress();
+loadProgress();
 </script>
+
 
 </body>
 </html>
