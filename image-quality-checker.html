@@ -1,0 +1,377 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dayaan Image Quality Checker</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 25px;
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+}
+
+.container {
+  max-width: 750px;
+  margin: 30px auto;
+  padding: 30px;
+  background: #17243a;
+  border-radius: 14px;
+}
+
+h1 { color: #f0c66b; }
+
+p {
+  color: #cbd5e1;
+  line-height: 1.6;
+}
+
+label {
+  display: block;
+  margin-top: 20px;
+  margin-bottom: 8px;
+  font-weight: bold;
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  background: #101827;
+  color: white;
+  border: 1px solid #52627a;
+  border-radius: 7px;
+}
+
+button {
+  width: 100%;
+  padding: 13px;
+  margin-top: 20px;
+  background: #e5b957;
+  color: #17243a;
+  font-weight: bold;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+#results {
+  display: none;
+  margin-top: 25px;
+}
+
+.preview {
+  text-align: center;
+  padding: 15px;
+  background: #22334d;
+  border-radius: 8px;
+}
+
+.preview img {
+  max-width: 100%;
+  max-height: 350px;
+  object-fit: contain;
+  background: white;
+}
+
+.result-card {
+  margin-top: 15px;
+  padding: 16px;
+  background: #22334d;
+  border-radius: 8px;
+}
+
+.result-card h3 {
+  margin-top: 0;
+  color: #f0c66b;
+}
+
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 9px 0;
+  border-bottom: 1px solid #43536b;
+}
+
+.result-row:last-child { border-bottom: none; }
+
+.result-row span:last-child {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.good { color: #9bd6a5; }
+.warning { color: #ffd27a; }
+.bad { color: #ff9999; }
+
+.note {
+  margin-top: 20px;
+  padding: 14px;
+  background: #22334d;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.back {
+  display: inline-block;
+  margin-top: 22px;
+  color: #f0c66b;
+  text-decoration: none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Image Quality Checker</h1>
+
+<p>Check image dimensions, file size, format and estimated print size before using your images for KDP or Pinterest.</p>
+
+<label for="imageFile">Select Image File</label>
+<input type="file" id="imageFile" accept="image/jpeg,image/png,image/webp">
+
+<button id="checkBtn" disabled>Check Image Quality</button>
+
+<p id="status">Select an image to begin.</p>
+
+<div id="results">
+
+  <div class="preview">
+    <h3>Image Preview</h3>
+    <img id="previewImage" alt="Selected image preview">
+  </div>
+
+  <div class="result-card">
+    <h3>Image Information</h3>
+    <div id="imageInfo"></div>
+  </div>
+
+  <div class="result-card">
+    <h3>Quality Assessment</h3>
+    <div id="assessment"></div>
+  </div>
+
+  <div class="result-card">
+    <h3>Print Size at 300 DPI</h3>
+    <div id="printInfo"></div>
+  </div>
+
+</div>
+
+<div class="note">
+  <strong>Important:</strong> This tool checks technical image properties. It cannot reliably judge visual sharpness, originality, distortion or artistic quality. Print suitability also depends on the intended placement and final print requirements.
+  <br><br>
+  Maximum file size: 20 MB. Maximum image dimensions: 40 megapixels.
+  <br><br>
+  Your image is processed locally in your browser and is not uploaded to a server.
+</div>
+
+<a class="back" href="index.html">← Back to Dashboard</a>
+
+</div>
+
+<script>
+const imageFile = document.getElementById("imageFile");
+const checkBtn = document.getElementById("checkBtn");
+const statusText = document.getElementById("status");
+const results = document.getElementById("results");
+
+let selectedFile = null;
+let previewUrl = null;
+
+imageFile.addEventListener("change", () => {
+  selectedFile = imageFile.files[0];
+  results.style.display = "none";
+
+  if (previewUrl) {
+    URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+  }
+
+  if (!selectedFile) {
+    checkBtn.disabled = true;
+    statusText.textContent = "Select an image to begin.";
+    return;
+  }
+
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+  if (!allowedTypes.includes(selectedFile.type)) {
+    selectedFile = null;
+    checkBtn.disabled = true;
+    statusText.textContent = "Please select a JPG, PNG or WebP image.";
+    return;
+  }
+
+  if (selectedFile.size > 20 * 1024 * 1024) {
+    selectedFile = null;
+    checkBtn.disabled = true;
+    statusText.textContent = "Image exceeds the 20 MB limit.";
+    return;
+  }
+
+  previewUrl = URL.createObjectURL(selectedFile);
+  checkBtn.disabled = false;
+  statusText.textContent = "Selected: " + selectedFile.name;
+});
+
+function addRow(container, label, value, className = "") {
+  const row = document.createElement("div");
+  row.className = "result-row";
+
+  const left = document.createElement("span");
+  left.textContent = label;
+
+  const right = document.createElement("span");
+  right.textContent = value;
+  if (className) right.className = className;
+
+  row.appendChild(left);
+  row.appendChild(right);
+  container.appendChild(row);
+}
+
+checkBtn.addEventListener("click", async () => {
+  if (!selectedFile) return;
+
+  checkBtn.disabled = true;
+  statusText.textContent = "Checking your image...";
+
+  try {
+    const image = new Image();
+
+    image.src = previewUrl;
+
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error("Could not read this image."));
+    });
+
+    const width = image.naturalWidth;
+    const height = image.naturalHeight;
+    const megapixels = (width * height) / 1000000;
+
+    if (!width || !height) {
+      throw new Error("Invalid image dimensions.");
+    }
+
+    if (megapixels > 40) {
+      throw new Error("Image exceeds the 40 megapixel limit.");
+    }
+
+    const format = selectedFile.type.split("/")[1].toUpperCase();
+    const sizeMB = selectedFile.size / (1024 * 1024);
+    const dpiWidth = width / 300;
+    const dpiHeight = height / 300;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 100;
+    canvas.height = 100;
+
+    const context = canvas.getContext("2d", {
+      willReadFrequently: true
+    });
+
+    context.drawImage(image, 0, 0, 100, 100);
+
+    const pixels = context.getImageData(0, 0, 100, 100).data;
+    let hasTransparency = false;
+
+    for (let i = 3; i < pixels.length; i += 4) {
+      if (pixels[i] < 255) {
+        hasTransparency = true;
+        break;
+      }
+    }
+
+    const resolutionStatus =
+      width >= 3000 && height >= 3000
+        ? ["High pixel dimensions", "good"]
+        : width >= 1500 && height >= 1500
+        ? ["Moderate pixel dimensions", "warning"]
+        : ["Low pixel dimensions", "bad"];
+
+    const info = document.getElementById("imageInfo");
+    const assessment = document.getElementById("assessment");
+    const printInfo = document.getElementById("printInfo");
+
+    info.innerHTML = "";
+    assessment.innerHTML = "";
+    printInfo.innerHTML = "";
+
+    addRow(info, "File name", selectedFile.name);
+    addRow(info, "Image format", format);
+    addRow(info, "Image dimensions", width + " × " + height + " pixels");
+    addRow(info, "Total megapixels", megapixels.toFixed(2) + " MP");
+    addRow(info, "File size", sizeMB.toFixed(2) + " MB");
+    addRow(info, "Aspect ratio", (width / height).toFixed(2) + " : 1");
+    addRow(info, "Transparency detected", hasTransparency ? "Yes" : "No");
+
+    addRow(
+      assessment,
+      "Pixel dimensions",
+      resolutionStatus[0],
+      resolutionStatus[1]
+    );
+
+    addRow(
+      assessment,
+      "File size",
+      sizeMB <= 10 ? "Within 10 MB" : "Large file",
+      sizeMB <= 10 ? "good" : "warning"
+    );
+
+    addRow(
+      assessment,
+      "Transparency",
+      hasTransparency ? "Contains transparent pixels" : "No transparency detected",
+      "warning"
+    );
+
+    addRow(
+      printInfo,
+      "Estimated print width",
+      dpiWidth.toFixed(2) + " inches"
+    );
+
+    addRow(
+      printInfo,
+      "Estimated print height",
+      dpiHeight.toFixed(2) + " inches"
+    );
+
+    addRow(
+      printInfo,
+      "Resolution basis",
+      "300 pixels per inch"
+    );
+
+    document.getElementById("previewImage").src = previewUrl;
+    results.style.display = "block";
+
+    statusText.textContent = "Image check completed successfully!";
+
+  } catch (error) {
+    statusText.textContent = "Error: " + error.message;
+  } finally {
+    checkBtn.disabled = false;
+  }
+});
+</script>
+
+</body>
+</html>
