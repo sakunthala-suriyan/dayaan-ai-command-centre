@@ -1,0 +1,482 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KDP Interior Formatter | Dayaan AI</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+}
+header {
+  background: #17243a;
+  padding: 25px;
+  border-bottom: 1px solid #34445c;
+}
+header h1 { color: #f4c76b; margin: 0 0 8px; }
+header p { color: #bdc9da; margin: 0; }
+main {
+  max-width: 850px;
+  margin: 25px auto;
+  padding: 20px;
+}
+.panel {
+  background: #1c2b42;
+  border: 1px solid #34445c;
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 18px;
+}
+h2 { color: #f4c76b; font-size: 19px; }
+label {
+  display: block;
+  margin: 15px 0 7px;
+  color: #dce5f1;
+  font-size: 14px;
+}
+input, select {
+  width: 100%;
+  padding: 11px;
+  border-radius: 7px;
+  border: 1px solid #52647d;
+  background: #101827;
+  color: white;
+  font-size: 15px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(150px,1fr));
+  gap: 14px;
+}
+button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 18px;
+  background: #f4c76b;
+  color: #17243a;
+  font-weight: bold;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 15px;
+}
+button:disabled { opacity: .5; cursor: not-allowed; }
+.note {
+  color: #bdc9da;
+  font-size: 13px;
+  line-height: 1.6;
+}
+#status {
+  margin-top: 15px;
+  padding: 12px;
+  border-radius: 7px;
+  line-height: 1.5;
+  display: none;
+  overflow-wrap: anywhere;
+}
+.success { background: #173c30; color: #a8e5bd; }
+.error { background: #49252b; color: #ffc1c1; }
+.warning {
+  background: #40351f;
+  color: #f4d99a;
+  padding: 12px;
+  border-radius: 7px;
+  line-height: 1.5;
+  font-size: 13px;
+}
+footer {
+  text-align: center;
+  color: #9baac0;
+  padding: 25px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📖 KDP Interior Formatter</h1>
+  <p>Prepare your DOCX manuscript with basic paperback formatting settings.</p>
+</header>
+
+<main>
+
+  <div class="panel">
+    <h2>1. Select Your Manuscript</h2>
+    <p class="note">Supported format: DOCX. Your file is processed locally in your browser.</p>
+    <label for="file">Choose your Word manuscript</label>
+    <input type="file" id="file" accept=".docx">
+    <p id="fileInfo" class="note">No file selected.</p>
+  </div>
+
+  <div class="panel">
+    <h2>2. Page Size</h2>
+
+    <label for="trim">Select trim size</label>
+    <select id="trim">
+      <option value="6,9">6 × 9 inches</option>
+      <option value="8.5,11">8.5 × 11 inches</option>
+      <option value="5.5,8.5">5.5 × 8.5 inches</option>
+      <option value="5,8">5 × 8 inches</option>
+    </select>
+
+    <p class="note">These are common trim sizes. Confirm that your selected size is suitable for your KDP book.</p>
+  </div>
+
+  <div class="panel">
+    <h2>3. Page Margins</h2>
+
+    <div class="grid">
+      <div>
+        <label for="top">Top (inches)</label>
+        <input id="top" type="number" value="0.5" min="0.25" max="2" step="0.05">
+      </div>
+      <div>
+        <label for="bottom">Bottom (inches)</label>
+        <input id="bottom" type="number" value="0.5" min="0.25" max="2" step="0.05">
+      </div>
+      <div>
+        <label for="left">Left (inches)</label>
+        <input id="left" type="number" value="0.5" min="0.25" max="2" step="0.05">
+      </div>
+      <div>
+        <label for="right">Right (inches)</label>
+        <input id="right" type="number" value="0.5" min="0.25" max="2" step="0.05">
+      </div>
+    </div>
+
+    <p class="note">Choose margins appropriate for your page count, binding and book type. The formatter does not calculate KDP's required gutter automatically.</p>
+  </div>
+
+  <div class="panel">
+    <h2>4. Text Formatting</h2>
+
+    <label for="font">Font</label>
+    <select id="font">
+      <option value="Arial">Arial</option>
+      <option value="Times New Roman">Times New Roman</option>
+      <option value="Georgia">Georgia</option>
+      <option value="Calibri">Calibri</option>
+    </select>
+
+    <label for="fontSize">Font size</label>
+    <select id="fontSize">
+      <option value="10">10 pt</option>
+      <option value="11">11 pt</option>
+      <option value="12" selected>12 pt</option>
+      <option value="13">13 pt</option>
+    </select>
+
+    <label for="lineSpacing">Line spacing</label>
+    <select id="lineSpacing">
+      <option value="240">Single</option>
+      <option value="276" selected>1.15</option>
+      <option value="360">1.5</option>
+      <option value="480">Double</option>
+    </select>
+
+    <label for="paragraphSpacing">Space after paragraphs</label>
+    <select id="paragraphSpacing">
+      <option value="0">0 pt</option>
+      <option value="6" selected>6 pt</option>
+      <option value="8">8 pt</option>
+      <option value="12">12 pt</option>
+    </select>
+  </div>
+
+  <div class="panel">
+    <h2>5. Apply Formatting</h2>
+    <div class="warning">
+      Keep your original manuscript as a backup. This tool changes page size, margins and paragraph/run formatting throughout the document. Review headings, tables, images, page breaks and pagination in Word after formatting.
+    </div>
+
+    <button id="formatBtn" disabled>Format & Download DOCX</button>
+    <div id="status"></div>
+  </div>
+
+  <div class="panel">
+    <h2>What This Tool Changes</h2>
+    <p class="note">
+      • Page dimensions and margins<br>
+      • Default text font and size<br>
+      • Paragraph line spacing<br>
+      • Space after paragraphs<br><br>
+      It does not proofread text, calculate KDP gutter requirements, add page numbers, create chapter page breaks, or verify print-ready layout.
+    </p>
+  </div>
+
+</main>
+
+<footer>Dayaan AI Command Centre · KDP Interior Formatter</footer>
+
+<script>
+const fileInput = document.getElementById("file");
+const formatBtn = document.getElementById("formatBtn");
+const fileInfo = document.getElementById("fileInfo");
+const statusBox = document.getElementById("status");
+
+let selectedFile = null;
+
+fileInput.addEventListener("change", () => {
+  selectedFile = fileInput.files[0] || null;
+  statusBox.style.display = "none";
+
+  if (!selectedFile) {
+    fileInfo.textContent = "No file selected.";
+    formatBtn.disabled = true;
+    return;
+  }
+
+  if (!selectedFile.name.toLowerCase().endsWith(".docx")) {
+    fileInfo.textContent = "Please select a DOCX file.";
+    selectedFile = null;
+    formatBtn.disabled = true;
+    return;
+  }
+
+  if (selectedFile.size > 20 * 1024 * 1024) {
+    fileInfo.textContent = "File is larger than the 20 MB limit.";
+    selectedFile = null;
+    formatBtn.disabled = true;
+    return;
+  }
+
+  fileInfo.textContent =
+    "Selected: " + selectedFile.name +
+    " (" + (selectedFile.size / 1024 / 1024).toFixed(2) + " MB)";
+
+  formatBtn.disabled = false;
+});
+
+function getElements(xml, localName) {
+  return Array.from(xml.getElementsByTagNameNS(
+    "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+    localName
+  ));
+}
+
+function getOrCreate(parent, localName) {
+  const ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  let element = Array.from(parent.children).find(
+    child => child.namespaceURI === ns && child.localName === localName
+  );
+
+  if (!element) {
+    element = xmlDocument.createElementNS(ns, "w:" + localName);
+    parent.appendChild(element);
+  }
+
+  return element;
+}
+
+let xmlDocument;
+
+function setAttribute(element, name, value) {
+  element.setAttributeNS(
+    "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+    "w:" + name,
+    String(value)
+  );
+}
+
+function inchesToTwips(value) {
+  return Math.round(Number(value) * 1440);
+}
+
+function showStatus(message, type) {
+  statusBox.className = type;
+  statusBox.textContent = message;
+  statusBox.style.display = "block";
+}
+
+formatBtn.addEventListener("click", async () => {
+  if (!selectedFile) return;
+
+  formatBtn.disabled = true;
+  formatBtn.textContent = "Formatting...";
+
+  try {
+    if (typeof JSZip === "undefined") {
+      throw new Error("The DOCX processing library did not load. Check your internet connection and refresh the page.");
+    }
+
+    const margins = ["top", "bottom", "left", "right"];
+    const marginValues = {};
+
+    margins.forEach(name => {
+      const value = Number(document.getElementById(name).value);
+      if (!Number.isFinite(value) || value < 0.25 || value > 2) {
+        throw new Error("All margins must be between 0.25 and 2 inches.");
+      }
+      marginValues[name] = inchesToTwips(value);
+    });
+
+    const [width, height] = document.getElementById("trim").value
+      .split(",").map(Number);
+
+    const zip = await JSZip.loadAsync(selectedFile);
+
+    const documentFile = zip.file("word/document.xml");
+    if (!documentFile) {
+      throw new Error("This file does not contain a standard Word document.");
+    }
+
+    const documentXml = await documentFile.async("string");
+    const parser = new DOMParser();
+    xmlDocument = parser.parseFromString(documentXml, "application/xml");
+
+    if (xmlDocument.getElementsByTagName("parsererror").length) {
+      throw new Error("Could not read the document structure.");
+    }
+
+    const ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    const pageWidth = inchesToTwips(width);
+    const pageHeight = inchesToTwips(height);
+
+    let sections = getElements(xmlDocument, "sectPr");
+
+    if (sections.length === 0) {
+      const body = getElements(xmlDocument, "body")[0];
+      if (!body) throw new Error("Could not find the document body.");
+      const section = xmlDocument.createElementNS(ns, "w:sectPr");
+      body.appendChild(section);
+      sections = [section];
+    }
+
+    sections.forEach(section => {
+      const pageSize = getOrCreate(section, "pgSz");
+      setAttribute(pageSize, "w", pageWidth);
+      setAttribute(pageSize, "h", pageHeight);
+      pageSize.removeAttributeNS(ns, "orient");
+
+      const pageMargins = getOrCreate(section, "pgMar");
+      setAttribute(pageMargins, "top", marginValues.top);
+      setAttribute(pageMargins, "bottom", marginValues.bottom);
+      setAttribute(pageMargins, "left", marginValues.left);
+      setAttribute(pageMargins, "right", marginValues.right);
+    });
+
+    const lineSpacing = document.getElementById("lineSpacing").value;
+    const afterSpacing = Math.round(
+      Number(document.getElementById("paragraphSpacing").value) * 20
+    );
+
+    getElements(xmlDocument, "p").forEach(paragraph => {
+      let paragraphProperties = Array.from(paragraph.children).find(
+        child => child.namespaceURI === ns && child.localName === "pPr"
+      );
+
+      if (!paragraphProperties) {
+        paragraphProperties = xmlDocument.createElementNS(ns, "w:pPr");
+        paragraph.insertBefore(paragraphProperties, paragraph.firstChild);
+      }
+
+      const spacing = getOrCreate(paragraphProperties, "spacing");
+      setAttribute(spacing, "line", lineSpacing);
+      setAttribute(spacing, "lineRule", "auto");
+      setAttribute(spacing, "after", afterSpacing);
+    });
+
+    const serializer = new XMLSerializer();
+    zip.file("word/document.xml", serializer.serializeToString(xmlDocument));
+
+    const stylesFile = zip.file("word/styles.xml");
+
+    if (stylesFile) {
+      const stylesXml = await stylesFile.async("string");
+      const stylesDocument = parser.parseFromString(stylesXml, "application/xml");
+
+      if (stylesDocument.getElementsByTagName("parsererror").length) {
+        throw new Error("Could not read the Word styles.");
+      }
+
+      const fontName = document.getElementById("font").value;
+      const fontSize = Math.round(
+        Number(document.getElementById("fontSize").value) * 2
+      );
+
+      let defaults = getElements(stylesDocument, "docDefaults")[0];
+
+      if (!defaults) {
+        defaults = stylesDocument.createElementNS(ns, "w:docDefaults");
+        stylesDocument.documentElement.insertBefore(
+          defaults, stylesDocument.documentElement.firstChild
+        );
+      }
+
+      let runDefaults = getElements(defaults, "rPrDefault")[0];
+
+      if (!runDefaults) {
+        runDefaults = stylesDocument.createElementNS(ns, "w:rPrDefault");
+        defaults.appendChild(runDefaults);
+      }
+
+      let runProperties = getElements(runDefaults, "rPr")[0];
+
+      if (!runProperties) {
+        runProperties = stylesDocument.createElementNS(ns, "w:rPr");
+        runDefaults.appendChild(runProperties);
+      }
+
+      function setFontProperties(parent) {
+        const fonts = Array.from(parent.children).find(
+          child => child.namespaceURI === ns && child.localName === "rFonts"
+        ) || stylesDocument.createElementNS(ns, "w:rFonts");
+
+        if (!fonts.parentNode) parent.appendChild(fonts);
+
+        ["ascii", "hAnsi", "eastAsia", "cs"].forEach(name => {
+          setAttribute(fonts, name, fontName);
+        });
+
+        const size = Array.from(parent.children).find(
+          child => child.namespaceURI === ns && child.localName === "sz"
+        ) || stylesDocument.createElementNS(ns, "w:sz");
+
+        if (!size.parentNode) parent.appendChild(size);
+        setAttribute(size, "val", fontSize);
+      }
+
+      setFontProperties(runProperties);
+
+      zip.file("word/styles.xml", serializer.serializeToString(stylesDocument));
+    }
+
+    const outputBlob = await zip.generateAsync({
+      type: "blob",
+      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    });
+
+    const downloadUrl = URL.createObjectURL(outputBlob);
+    const link = document.createElement("a");
+    const originalName = selectedFile.name.replace(/\.docx$/i, "");
+
+    link.href = downloadUrl;
+    link.download = originalName + "_formatted.docx";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(downloadUrl), 30000);
+
+    showStatus(
+      "Formatting completed. Your new DOCX has been downloaded. Open it in Word and carefully review the pages before using it for KDP.",
+      "success"
+    );
+
+  } catch (error) {
+    showStatus("Formatting failed: " + error.message, "error");
+  } finally {
+    formatBtn.disabled = !selectedFile;
+    formatBtn.textContent = "Format & Download DOCX";
+  }
+});
+</script>
+
+</body>
+</html>
