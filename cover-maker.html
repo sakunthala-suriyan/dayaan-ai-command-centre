@@ -1,132 +1,362 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dayaan KDP Cover Maker</title>
+
 <style>
-body { font-family: Arial, sans-serif; background: #101827; color: white; padding: 24px; }
-.container { max-width: 650px; margin: auto; }
-h1 { color: #f4c76b; margin-bottom: 5px; }
-p.subtitle { color: #b8c5d8; margin-top: 0; }
-.card { background: #1c2b42; padding: 22px; border-radius: 12px; border: 1px solid #34445c; }
-label { display: block; margin-top: 16px; font-weight: bold; color: #e2e8f0; }
-input, select { width: 100%; box-sizing: border-box; padding: 12px; margin-top: 7px; border-radius: 6px; border: 1px solid #34445c; background: #243c50; color: white; font-size: 16px; }
-button.calc-btn { margin-top: 24px; padding: 14px; background: #f4c76b; color: #101827; border: 0; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; font-size: 16px; transition: background 0.2s; }
-button.calc-btn:hover { background: #ffd580; }
-.result { margin-top: 24px; background: #243c50; padding: 20px; border-radius: 8px; border-left: 4px solid #f4c76b; display: none; }
-.result h3 { margin-top: 0; color: #f4c76b; }
-.result p { margin: 8px 0; line-height: 1.6; }
-.result b { color: #ffffff; }
-.copy-btn { margin-top: 15px; padding: 10px; background: #34445c; color: white; border: 0; border-radius: 6px; cursor: pointer; font-size: 14px; }
-.copy-btn:hover { background: #4a5d78; }
-.note { font-size: 13px; color: #9baac0; margin-top: 10px; font-style: italic; }
+body {
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+  padding: 24px;
+}
+
+.container {
+  max-width: 650px;
+  margin: auto;
+}
+
+h1 {
+  color: #f4c76b;
+  margin-bottom: 5px;
+}
+
+p.subtitle {
+  color: #b8c5d8;
+  margin-top: 0;
+}
+
+.card {
+  background: #1c2b42;
+  padding: 22px;
+  border-radius: 12px;
+  border: 1px solid #34445c;
+}
+
+label {
+  display: block;
+  margin-top: 16px;
+  font-weight: bold;
+  color: #e2e8f0;
+}
+
+input, select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  margin-top: 7px;
+  border-radius: 6px;
+  border: 1px solid #34445c;
+  background: #243c50;
+  color: white;
+  font-size: 16px;
+}
+
+button.calc-btn {
+  margin-top: 24px;
+  padding: 14px;
+  background: #f4c76b;
+  color: #101827;
+  border: 0;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+  width: 100%;
+  font-size: 16px;
+  transition: background 0.2s;
+}
+
+button.calc-btn:hover {
+  background: #ffd580;
+}
+
+.result {
+  margin-top: 24px;
+  background: #243c50;
+  padding: 20px;
+  border-radius: 8px;
+  border-left: 4px solid #f4c76b;
+  display: none;
+}
+
+.result h3 {
+  margin-top: 0;
+  color: #f4c76b;
+}
+
+.result p {
+  margin: 8px 0;
+  line-height: 1.6;
+}
+
+.result b {
+  color: #ffffff;
+}
+
+.copy-btn {
+  margin-top: 15px;
+  padding: 10px;
+  background: #34445c;
+  color: white;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.copy-btn:hover {
+  background: #4a5d78;
+}
+
+.note {
+  font-size: 13px;
+  color: #9baac0;
+  margin-top: 10px;
+  font-style: italic;
+}
+
+.warning {
+  color: #ff6b6b;
+  font-size: 14px;
+  margin-top: 10px;
+  display: none;
+  background: rgba(255, 107, 107, 0.1);
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid #ff6b6b;
+}
+
+.info {
+  color: #f4c76b;
+  font-size: 14px;
+  margin-top: 10px;
+  display: none;
+  background: rgba(244, 199, 107, 0.1);
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid #f4c76b;
+}
 </style>
 </head>
+
 <body>
 <div class="container">
+
   <h1>Dayaan KDP Cover Maker</h1>
   <p class="subtitle">Paperback cover dimension calculator (Verified KDP Specs)</p>
-  
+
   <div class="card">
-    <label>Trim Width (inches)</label>
+
+    <label for="width">Trim Width (inches)</label>
     <input id="width" type="number" value="6" step="0.01" min="4" max="8.5">
-    
-    <label>Trim Height (inches)</label>
+
+    <label for="height">Trim Height (inches)</label>
     <input id="height" type="number" value="9" step="0.01" min="6" max="11.69">
-    
-    <label>Page Count</label>
+
+    <label for="pages">Page Count</label>
     <input id="pages" type="number" value="100" min="24" step="1">
-    
-    <label>Paper Type</label>
+
+    <label for="paper">Paper Type</label>
     <select id="paper">
-      <option value="white">White Paper (Standard)</option>
-      <option value="cream">Cream Paper (Standard)</option>
-      <option value="color_prem">Color Premium</option>
+      <option value="white">White Paper (Standard B&W)</option>
+      <option value="cream">Cream Paper (Standard B&W)</option>
       <option value="color_std">Color Standard</option>
+      <option value="color_prem">Color Premium</option>
     </select>
-    
-    <label>Bleed Setting</label>
-    <select id="bleed">
-      <option value="yes">With Bleed (0.125" extra on 3 sides)</option>
-      <option value="no">No Bleed</option>
+
+    <label for="bleed">Bleed Setting (For Reference)</label>
+    <select id="bleed" disabled style="opacity: 0.6; cursor: not-allowed;">
+      <option value="yes" selected>With Bleed (Required for full-bleed designs)</option>
+      <option value="no">No Bleed (Margins only)</option>
     </select>
-    
+
+    <p style="font-size:12px; color:#9baac0; margin-top:5px;">
+      * KDP requires bleed settings in your file setup. Dimensions below assume standard bleed application.
+    </p>
+
     <button class="calc-btn" onclick="calculate()">Calculate Dimensions</button>
-    
-    <div class="result" id="result">
-      <!-- Results appear here -->
-    </div>
-    <p class="note">* Calculations based on standard KDP paperback specifications. Always verify with KDP's official calculator before final upload.</p>
+
+    <div class="warning" id="warning" role="alert"></div>
+    <div class="info" id="info" role="status"></div>
+    <div class="result" id="result"></div>
+
+    <p class="note">
+      * Calculations are based on KDP paperback specifications. Always verify with KDP's official Cover Calculator before final upload.
+    </p>
+
   </div>
 </div>
 
 <script>
 function calculate() {
-  const w = parseFloat(document.getElementById('width').value);
-  const h = parseFloat(document.getElementById('height').value);
-  const p = parseInt(document.getElementById('pages').value);
+  const w = Number(document.getElementById('width').value);
+  const h = Number(document.getElementById('height').value);
+  const pRaw = document.getElementById('pages').value.trim();
+  const p = Number(pRaw);
   const paper = document.getElementById('paper').value;
-  const bleed = document.getElementById('bleed').value;
+
   const resultDiv = document.getElementById('result');
+  const warningDiv = document.getElementById('warning');
+  const infoDiv = document.getElementById('info');
 
-  // Validation
-  if (!w || !h || !p || p < 24) {
-    alert("Please enter valid dimensions and a page count of at least 24.");
+  resultDiv.style.display = 'none';
+  warningDiv.style.display = 'none';
+  infoDiv.style.display = 'none';
+
+  warningDiv.textContent = '';
+  infoDiv.textContent = '';
+  resultDiv.innerHTML = '';
+
+  // Validate dimensions
+  if (!Number.isFinite(w) || !Number.isFinite(h)) {
+    alert("Enter valid numeric dimensions.");
     return;
   }
 
-  // Spine Calculation Logic (KDP Standard Formulas)
+  if (w < 4 || w > 8.5) {
+    alert("Width must be between 4 and 8.5 inches per KDP specs.");
+    return;
+  }
+
+  if (h < 6 || h > 11.69) {
+    alert("Height must be between 6 and 11.69 inches per KDP specs.");
+    return;
+  }
+
+  // Strict whole-number page validation
+  if (
+    pRaw === '' ||
+    !Number.isFinite(p) ||
+    !Number.isInteger(p) ||
+    p < 24
+  ) {
+    alert("Page count must be a whole number of at least 24.");
+    return;
+  }
+
+  let minPages = 24;
+  let maxPages = null;
+  let isVerifiedTrim = false;
+
+  // Verified portrait trim sizes and page limits
+  if (w === 8.5 && h === 11) {
+    isVerifiedTrim = true;
+
+    if (paper === 'white') maxPages = 590;
+    else if (paper === 'cream') maxPages = 550;
+    else if (paper === 'color_std') {
+      minPages = 72;
+      maxPages = 600;
+    }
+    else if (paper === 'color_prem') maxPages = 590;
+  }
+
+  else if (w === 6 && h === 9) {
+    isVerifiedTrim = true;
+
+    if (paper === 'white') maxPages = 828;
+    else if (paper === 'cream') maxPages = 776;
+    else if (paper === 'color_std') {
+      minPages = 72;
+      maxPages = 600;
+    }
+    else if (paper === 'color_prem') maxPages = 828;
+  }
+
+  else if (w === 5 && h === 8) {
+    isVerifiedTrim = true;
+
+    if (paper === 'white') maxPages = 828;
+    else if (paper === 'cream') maxPages = 776;
+    else if (paper === 'color_std') {
+      minPages = 72;
+      maxPages = 600;
+    }
+    else if (paper === 'color_prem') maxPages = 828;
+  }
+
+  // Check page limits for verified trim sizes
+  if (isVerifiedTrim) {
+    if (p < minPages) {
+      warningDiv.style.display = 'block';
+      warningDiv.textContent =
+        `Page count (${p}) is below the minimum (${minPages}) for ${w}" x ${h}" ${paper.replace('_', ' ')}.`;
+      return;
+    }
+
+    if (p > maxPages) {
+      warningDiv.style.display = 'block';
+      warningDiv.textContent =
+        `Page count (${p}) exceeds the KDP limit (${maxPages}) for ${w}" x ${h}" ${paper.replace('_', ' ')}.`;
+      return;
+    }
+  }
+
+  // Custom or landscape trim sizes need manual verification
+  else {
+    infoDiv.style.display = 'block';
+    infoDiv.textContent =
+      `Custom or landscape trim size (${w}" x ${h}"). Page limits vary. Please verify the page limits using KDP's official calculator before uploading.`;
+  }
+
+  // Calculate spine thickness
   let spineThickness = 0;
-  
-  // Page count limits check
-  let maxPages = 828; // Default for B&W
-  if (paper === 'color_std') maxPages = 828; 
-  if (paper === 'color_prem') maxPages = 828; // Actually often lower for large trims, but 828 is safe general cap for calc
-  
-  if (p > maxPages) {
-    alert(`Page count exceeds typical limit (${maxPages}) for this paper type.`);
-    return;
+
+  if (paper === 'white' || paper === 'color_std') {
+    spineThickness = p * 0.002252;
+  }
+  else if (paper === 'cream') {
+    spineThickness = p * 0.0025;
+  }
+  else if (paper === 'color_prem') {
+    spineThickness = p * 0.002347;
   }
 
-  // Spine Math
-  if (paper === 'white') {
-    spineThickness = p * 0.002252; 
-  } else if (paper === 'cream') {
-    spineThickness = p * 0.0025; 
-  } else if (paper === 'color_std' || paper === 'color_prem') {
-    spineThickness = p * 0.002347; 
-  }
+  // Full-wrap cover dimensions including 0.125-inch bleed on outside edges
+  const totalWidth = (2 * w) + spineThickness + 0.25;
+  const totalHeight = h + 0.25;
 
-  // Bleed Logic
-  let bleedAdd = 0;
-  let bleedNote = "No bleed";
-  
-  if (bleed === 'yes') {
-    // KDP Bleed: 0.125" on Top, Bottom, and Outside Edge only.
-    // Total Width adds 0.125" (outside edge)
-    // Total Height adds 0.25" (top + bottom)
-    bleedAdd = 0.125; 
-    bleedNote = "0.125\" on outside, top & bottom";
-  }
-
-  // Final Dimensions
-  const totalWidth = (2 * w) + spineThickness + bleedAdd;
-  const totalHeight = h + (bleed === 'yes' ? 0.25 : 0);
-
-  // Display Results
+  // Display results
   resultDiv.style.display = 'block';
+
   resultDiv.innerHTML = `
     <h3>Calculated Cover Size</h3>
+
     <p>Total Width: <b>${totalWidth.toFixed(4)}"</b></p>
     <p>Total Height: <b>${totalHeight.toFixed(4)}"</b></p>
     <p>Spine Width: <b>${spineThickness.toFixed(4)}"</b></p>
+
     <hr style="border:0; border-top:1px solid #34445c; margin:15px 0;">
-    <p style="font-size:14px; color:#b8c5d8;">Front/Back Trim: ${w}" x ${h}"</p>
-    <p style="font-size:14px; color:#b8c5d8;">Bleed Applied: ${bleedNote}</p>
-    <button class="copy-btn" onclick="navigator.clipboard.writeText('${totalWidth.toFixed(4)} x ${totalHeight.toFixed(4)} inches')">Copy Dimensions</button>
+
+    <p style="font-size:14px; color:#b8c5d8;">
+      Front/Back Trim: ${w}" x ${h}"
+    </p>
+
+    <p style="font-size:14px; color:#b8c5d8;">
+      Bleed Applied: 0.125" on all outside edges
+    </p>
+
+    <button class="copy-btn" onclick="copyDimensions(${totalWidth.toFixed(4)}, ${totalHeight.toFixed(4)})">
+      Copy Dimensions
+    </button>
   `;
 }
+
+async function copyDimensions(width, height) {
+  const text = `${width.toFixed(4)} x ${height.toFixed(4)} inches`;
+
+  try {
+    await navigator.clipboard.writeText(text);
+    alert("Dimensions copied successfully.");
+  }
+  catch (error) {
+    alert("Copy failed. Please copy the dimensions manually: " + text);
+  }
+}
 </script>
+
 </body>
 </html>
