@@ -1,1 +1,425 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dayaan PDF Compressor</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 24px;
+    font-family: Arial, sans-serif;
+    background: #101827;
+    color: white;
+}
+
+.container {
+    max-width: 650px;
+    margin: 30px auto;
+    background: #1c2b42;
+    padding: 28px;
+    border-radius: 14px;
+}
+
+h1 {
+    color: #f4c76b;
+    text-align: center;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    text-align: center;
+    color: #cbd5e1;
+    margin-bottom: 28px;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin: 20px 0 9px;
+}
+
+input, select {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #64748b;
+    border-radius: 7px;
+    background: #101827;
+    color: white;
+    font-size: 15px;
+}
+
+input[type="file"] {
+    cursor: pointer;
+}
+
+button {
+    width: 100%;
+    padding: 15px;
+    margin-top: 22px;
+    border: none;
+    border-radius: 7px;
+    background: #f4c76b;
+    color: #101827;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+button:hover:not(:disabled) {
+    background: #ffd98a;
+}
+
+.note {
+    color: #cbd5e1;
+    font-size: 13px;
+    line-height: 1.6;
+    margin-top: 10px;
+}
+
+.result {
+    display: none;
+    margin-top: 25px;
+    padding: 18px;
+    background: #101827;
+    border-radius: 8px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.status {
+    margin-top: 18px;
+    color: #f4c76b;
+    text-align: center;
+    line-height: 1.6;
+}
+
+.download {
+    display: none;
+    text-decoration: none;
+    text-align: center;
+    padding: 14px;
+    margin-top: 15px;
+    background: #f4c76b;
+    color: #101827;
+    border-radius: 7px;
+    font-weight: bold;
+}
+
+.warning {
+    color: #fbbf24;
+    font-size: 13px;
+    line-height: 1.6;
+    margin-top: 18px;
+}
+
+footer {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 12px;
+    margin-top: 25px;
+}
+
+@media (max-width: 500px) {
+    body {
+        padding: 12px;
+    }
+
+    .container {
+        padding: 20px;
+        margin: 12px auto;
+    }
+
+    h1 {
+        font-size: 23px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Dayaan PDF Compressor</h1>
+
+    <p class="subtitle">
+        Reduce PDF file size directly in your browser.
+    </p>
+
+    <label for="pdfFile">Select PDF File</label>
+    <input
+        type="file"
+        id="pdfFile"
+        accept=".pdf,application/pdf"
+    >
+
+    <p class="note">
+        Select a PDF file from your device. Maximum input size: 30 MB.
+    </p>
+
+    <label for="quality">Compression Quality</label>
+
+    <select id="quality">
+        <option value="1.5">High Quality – Larger File</option>
+        <option value="1.2" selected>Balanced – Recommended</option>
+        <option value="0.9">Smaller File – Lower Quality</option>
+    </select>
+
+    <button id="compressBtn" type="button">
+        Compress PDF
+    </button>
+
+    <div class="status" id="status" aria-live="polite"></div>
+
+    <div class="result" id="result">
+        <strong>Compression Results</strong>
+        <div id="originalSize"></div>
+        <div id="compressedSize"></div>
+        <div id="savedSize"></div>
+        <div id="savingPercent"></div>
+
+        <a id="downloadLink" class="download">
+            Download Compressed PDF
+        </a>
+    </div>
+
+    <p class="warning">
+        Important: This tool converts PDF pages into compressed images.
+        Text will no longer be selectable, and links, forms and other
+        interactive PDF features may not be preserved. Smaller file
+        sizes are not guaranteed for every PDF.
+    </p>
+
+    <p class="note">
+        Files are processed locally in your browser. Avoid closing
+        this page while compression is running.
+    </p>
+
+    <footer>
+        Dayaan AI Command Centre
+    </footer>
+
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+const fileInput = document.getElementById("pdfFile");
+const qualityInput = document.getElementById("quality");
+const compressBtn = document.getElementById("compressBtn");
+const statusBox = document.getElementById("status");
+const resultBox = document.getElementById("result");
+const downloadLink = document.getElementById("downloadLink");
+
+let currentDownloadUrl = null;
+
+function formatSize(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024)
+        return (bytes / 1024).toFixed(2) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+}
+
+function showError(message) {
+    statusBox.textContent = message;
+}
+
+compressBtn.addEventListener("click", async function () {
+
+    const file = fileInput.files[0];
+
+    resultBox.style.display = "none";
+    statusBox.textContent = "";
+
+    if (!file) {
+        showError("Please select a PDF file first.");
+        return;
+    }
+
+    if (
+        file.type !== "application/pdf" &&
+        !file.name.toLowerCase().endsWith(".pdf")
+    ) {
+        showError("Please select a valid PDF file.");
+        return;
+    }
+
+    if (file.size > 30 * 1024 * 1024) {
+        showError("File exceeds the 30 MB input limit.");
+        return;
+    }
+
+    if (file.size === 0) {
+        showError("The selected file is empty.");
+        return;
+    }
+
+    if (!window.pdfjsLib || !window.jspdf) {
+        showError("Required PDF libraries could not load. Check your internet connection and refresh.");
+        return;
+    }
+
+    compressBtn.disabled = true;
+    compressBtn.textContent = "Compressing...";
+
+    try {
+
+        const buffer = await file.arrayBuffer();
+
+        const pdf = await pdfjsLib.getDocument({
+            data: new Uint8Array(buffer)
+        }).promise;
+
+        if (pdf.numPages > 100) {
+            throw new Error("This tool supports up to 100 pages per PDF.");
+        }
+
+        const { jsPDF } = window.jspdf;
+        const scale = Number(qualityInput.value);
+
+        let outputPdf = null;
+
+        for (let pageNumber = 1;
+             pageNumber <= pdf.numPages;
+             pageNumber++) {
+
+            statusBox.textContent =
+                "Processing page " + pageNumber +
+                " of " + pdf.numPages + "...";
+
+            const page = await pdf.getPage(pageNumber);
+
+            const viewport = page.getViewport({ scale: scale });
+
+            const canvas = document.createElement("canvas");
+            const context = canvas.getContext("2d", {
+                alpha: false
+            });
+
+            canvas.width = Math.ceil(viewport.width);
+            canvas.height = Math.ceil(viewport.height);
+
+            await page.render({
+                canvasContext: context,
+                viewport: viewport
+            }).promise;
+
+            const imageData = canvas.toDataURL(
+                "image/jpeg",
+                0.78
+            );
+
+            const width = viewport.width * 0.75;
+            const height = viewport.height * 0.75;
+
+            if (pageNumber === 1) {
+                outputPdf = new jsPDF({
+                    orientation: width > height ? "landscape" : "portrait",
+                    unit: "pt",
+                    format: [width, height],
+                    compress: true
+                });
+            } else {
+                outputPdf.addPage(
+                    [width, height],
+                    width > height ? "landscape" : "portrait"
+                );
+            }
+
+            outputPdf.addImage(
+                imageData,
+                "JPEG",
+                0,
+                0,
+                width,
+                height,
+                undefined,
+                "FAST"
+            );
+
+            canvas.width = 0;
+            canvas.height = 0;
+        }
+
+        statusBox.textContent = "Preparing compressed PDF...";
+
+        const outputBlob = outputPdf.output("blob");
+
+        if (currentDownloadUrl) {
+            URL.revokeObjectURL(currentDownloadUrl);
+        }
+
+        currentDownloadUrl = URL.createObjectURL(outputBlob);
+
+        const originalBytes = file.size;
+        const compressedBytes = outputBlob.size;
+        const savedBytes = originalBytes - compressedBytes;
+        const percentage = (savedBytes / originalBytes) * 100;
+
+        document.getElementById("originalSize").textContent =
+            "Original Size: " + formatSize(originalBytes);
+
+        document.getElementById("compressedSize").textContent =
+            "Compressed Size: " + formatSize(compressedBytes);
+
+        document.getElementById("savedSize").textContent =
+            savedBytes > 0
+            ? "Space Saved: " + formatSize(savedBytes)
+            : "Size Change: " + formatSize(Math.abs(savedBytes)) + " larger";
+
+        document.getElementById("savingPercent").textContent =
+            savedBytes > 0
+            ? "Reduction: " + percentage.toFixed(1) + "%"
+            : "The output is " + Math.abs(percentage).toFixed(1) +
+              "% larger than the original.";
+
+        const originalName = file.name.replace(/\.pdf$/i, "");
+
+        downloadLink.href = currentDownloadUrl;
+        downloadLink.download = originalName + "-compressed.pdf";
+        downloadLink.style.display = "block";
+
+        resultBox.style.display = "block";
+        statusBox.textContent = "Compression completed!";
+
+        pdf.destroy();
+
+    } catch (error) {
+
+        console.error(error);
+
+        showError(
+            error && error.message
+            ? error.message
+            : "Compression failed. Please try another PDF."
+        );
+
+    } finally {
+
+        compressBtn.disabled = false;
+        compressBtn.textContent = "Compress PDF";
+
+    }
+
+});
+</script>
+
+</body>
+</html>
+
