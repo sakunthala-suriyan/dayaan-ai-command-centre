@@ -5,138 +5,184 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dayaan AI Manuscript Analyzer</title>
+
+<script src="https://unpkg.com/mammoth@1.9.0/mammoth.browser.min.js"></script>
+
 <style>
 * { box-sizing: border-box; }
+
 body {
   margin: 0;
-  padding: 20px;
+  padding: 25px;
   font-family: Arial, sans-serif;
   background: #101827;
   color: white;
 }
+
 .container {
-  max-width: 900px;
-  margin: 25px auto;
+  max-width: 1000px;
+  margin: auto;
+}
+
+header {
   background: #17243a;
-  padding: 28px;
-  border-radius: 14px;
+  padding: 25px;
+  border-radius: 12px;
+  margin-bottom: 20px;
 }
-h1, h2 { color: #f4c76b; }
-p { color: #bdc9da; line-height: 1.6; }
-.back { color: #f4c76b; text-decoration: none; }
-.upload {
-  display: block;
-  margin: 20px 0;
+
+h1 { margin-top: 0; }
+
+.panel, .result-section {
+  background: #1b293e;
   padding: 22px;
-  border: 2px dashed #60738f;
-  border-radius: 10px;
-  text-align: center;
-  background: #1c2b42;
+  border-radius: 12px;
+  margin-bottom: 20px;
 }
+
 input[type="file"] {
   display: block;
-  margin: 15px auto 0;
-  max-width: 100%;
-}
-button {
-  background: #f4c76b;
-  color: #101827;
-  border: none;
-  padding: 13px 20px;
+  margin: 15px 0;
+  padding: 12px;
+  background: #26364d;
+  color: white;
+  width: 100%;
   border-radius: 7px;
-  font-weight: bold;
-  cursor: pointer;
-  margin: 10px 8px 10px 0;
 }
-button.secondary {
-  background: #34445c;
+
+button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  font-weight: bold;
+  margin: 5px 5px 5px 0;
+}
+
+.primary {
+  background: #14b8a6;
+  color: #071b20;
+}
+
+.secondary {
+  background: #475569;
   color: white;
 }
+
 button:disabled {
-  opacity: .5;
+  opacity: 0.5;
   cursor: not-allowed;
 }
-.grid {
+
+.stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(160px,1fr));
-  gap: 14px;
-  margin-top: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
 }
+
 .stat {
-  background: #1c2b42;
-  border: 1px solid #34445c;
-  border-radius: 10px;
+  background: #26364d;
   padding: 18px;
+  border-radius: 9px;
+  text-align: center;
 }
+
 .stat strong {
   display: block;
-  color: #f4c76b;
-  font-size: 25px;
-  margin-bottom: 6px;
+  font-size: 27px;
+  color: #2dd4bf;
+  margin-bottom: 7px;
 }
-.stat span { color: #bdc9da; font-size: 13px; }
-.result-section {
-  margin-top: 24px;
-  padding: 20px;
-  background: #1c2b42;
-  border: 1px solid #34445c;
-  border-radius: 10px;
+
+.result-section h2 {
+  color: #5eead4;
+  font-size: 19px;
 }
+
 .result-section li {
-  color: #e3eaf4;
-  margin: 12px 0;
+  margin-bottom: 12px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
-#message { color: #9bd6a5; font-weight: bold; }
-#report { display: none; }
+
 .note {
+  color: #cbd5e1;
+  line-height: 1.6;
+}
+
+.warning {
+  color: #fbbf24;
+  line-height: 1.6;
+}
+
+.success {
+  color: #5eead4;
+}
+
+#error {
+  color: #fca5a5;
+  margin-top: 12px;
+}
+
+#results { display: none; }
+
+footer {
+  color: #94a3b8;
+  text-align: center;
+  padding: 20px;
   font-size: 13px;
-  color: #aab8cb;
+}
+
+@media(max-width:600px) {
+  body { padding: 12px; }
+  header, .panel, .result-section { padding: 16px; }
 }
 </style>
 </head>
+
 <body>
-
 <div class="container">
-<a class="back" href="index.html">← Back to Command Centre</a>
 
-<h1>📚 Dayaan AI Manuscript Analyzer</h1>
-<p>Review basic manuscript statistics and identify possible writing issues before publishing.</p>
+<header>
+  <h1>📚 Dayaan AI Manuscript Analyzer</h1>
+  <p>Review basic manuscript statistics and identify possible writing issues before publishing.</p>
+</header>
 
-<div class="upload">
-  <strong>Select your manuscript (.txt)</strong>
-  <p>Choose a plain text file from your device. Your manuscript stays in your browser.</p>
-  <input type="file" id="fileInput" accept=".txt,text/plain">
+<div class="panel">
+  <h3>Select Your Manuscript</h3>
+  <p class="note">Supported formats: TXT and DOCX. Your manuscript is processed locally in your browser.</p>
+
+  <input type="file" id="fileInput" accept=".txt,.docx">
+
+  <p id="fileName" class="note">No file selected.</p>
+
+  <button class="primary" id="analyzeBtn" disabled>Analyze Manuscript</button>
+  <button class="secondary" id="clearBtn">Clear</button>
+
+  <p id="error"></p>
 </div>
 
-<p id="fileName">No file selected.</p>
+<div id="results">
 
-<button id="analyzeButton" onclick="analyzeManuscript()" disabled>
-Analyze Manuscript
-</button>
-<button class="secondary" onclick="clearAnalysis()">Clear</button>
-
-<p id="message"></p>
-
-<div id="report">
-  <h2>Analysis Overview</h2>
-
-  <div class="grid">
-    <div class="stat">
-      <strong id="wordCount">0</strong>
-      <span>Total Words</span>
-    </div>
-    <div class="stat">
-      <strong id="charCount">0</strong>
-      <span>Characters</span>
-    </div>
-    <div class="stat">
-      <strong id="sentenceCount">0</strong>
-      <span>Sentences (estimated)</span>
-    </div>
-    <div class="stat">
-      <strong id="paragraphCount">0</strong>
-      <span>Paragraphs</span>
+  <div class="panel">
+    <h2>Analysis Overview</h2>
+    <div class="stats">
+      <div class="stat">
+        <strong id="wordCount">0</strong>
+        Total Words
+      </div>
+      <div class="stat">
+        <strong id="charCount">0</strong>
+        Characters
+      </div>
+      <div class="stat">
+        <strong id="sentenceCount">0</strong>
+        Sentences (estimated)
+      </div>
+      <div class="stat">
+        <strong id="paragraphCount">0</strong>
+        Paragraphs
+      </div>
     </div>
   </div>
 
@@ -148,7 +194,7 @@ Analyze Manuscript
 
   <div class="result-section">
     <h2>2. Frequently Used Words</h2>
-    <p class="note">Common words are excluded from this list. Frequent words are not automatically errors.</p>
+    <p class="note">Common words are excluded. Frequent words are not automatically errors.</p>
     <ul id="frequentWords"></ul>
   </div>
 
@@ -164,99 +210,162 @@ Analyze Manuscript
     <ul id="shortParagraphs"></ul>
   </div>
 
-  <p class="note">
-    This is a basic text-analysis tool, not an AI proofreader.
-    It cannot reliably detect grammar errors, plagiarism, originality,
-    AI-generated writing or factual inaccuracies. Always review the manuscript manually.
-  </p>
+  <div class="result-section">
+    <h2>5. Analysis Limitations</h2>
+    <p class="warning">
+      This is a basic text analysis tool, not an AI proofreader.
+      It cannot reliably detect plagiarism, originality, AI-generated writing,
+      factual errors or all grammar mistakes. Always review your manuscript manually.
+    </p>
+  </div>
+
 </div>
+
+<footer>
+  Dayaan AI Command Centre | Free Browser-Based Tool
+</footer>
+
 </div>
 
 <script>
-let manuscriptText = '';
+const fileInput = document.getElementById("fileInput");
+const analyzeBtn = document.getElementById("analyzeBtn");
+const clearBtn = document.getElementById("clearBtn");
+const fileName = document.getElementById("fileName");
+const errorBox = document.getElementById("error");
+const results = document.getElementById("results");
 
-const fileInput = document.getElementById('fileInput');
-const analyzeButton = document.getElementById('analyzeButton');
+let selectedFile = null;
+let manuscriptText = "";
 
-fileInput.addEventListener('change', function() {
-  const file = this.files[0];
+const commonWords = new Set([
+  "the","and","for","that","this","with","you","your","are",
+  "was","were","have","has","had","from","they","their","them",
+  "will","would","could","should","can","not","but","all","any",
+  "our","out","into","about","than","then","when","where","what",
+  "which","who","how","why","its","it's","his","her","she","him",
+  "one","two","also","very","more","some","such","each","been",
+  "being","there","here","these","those","does","did","done",
+  "because","while","after","before","over","under","between",
+  "through","during","other","only","just","like","make","made",
+  "get","got","use","used","using","most","many","much","may",
+  "might","must","shall","a","an","of","to","in","on","at",
+  "by","as","is","it","be","or","if","we","i","he","do","so"
+]);
 
-  clearReportOnly();
+fileInput.addEventListener("change", () => {
+  selectedFile = fileInput.files[0] || null;
+  errorBox.textContent = "";
+  results.style.display = "none";
 
-  if (!file) {
-    document.getElementById('fileName').textContent = 'No file selected.';
-    analyzeButton.disabled = true;
+  if (!selectedFile) {
+    fileName.textContent = "No file selected.";
+    analyzeBtn.disabled = true;
     return;
   }
 
-  if (file.size > 5 * 1024 * 1024) {
-    document.getElementById('message').textContent =
-      'File is too large. Maximum size is 5 MB.';
-    this.value = '';
-    analyzeButton.disabled = true;
+  const extension = selectedFile.name.split(".").pop().toLowerCase();
+
+  if (!["txt", "docx"].includes(extension)) {
+    fileName.textContent = "Unsupported file.";
+    errorBox.textContent = "Please select a TXT or DOCX file.";
+    analyzeBtn.disabled = true;
     return;
   }
 
-  const reader = new FileReader();
+  if (selectedFile.size > 10 * 1024 * 1024) {
+    fileName.textContent = "File too large.";
+    errorBox.textContent = "Maximum file size is 10 MB.";
+    analyzeBtn.disabled = true;
+    return;
+  }
 
-  reader.onload = function(event) {
-    manuscriptText = event.target.result;
-    document.getElementById('fileName').textContent =
-      'Selected: ' + file.name;
-    document.getElementById('message').textContent =
-      'File loaded successfully. Ready to analyze.';
-    analyzeButton.disabled = false;
-  };
-
-  reader.onerror = function() {
-    document.getElementById('message').textContent =
-      'Unable to read this file. Please try another TXT file.';
-    analyzeButton.disabled = true;
-  };
-
-  reader.readAsText(file);
+  fileName.textContent = "Selected: " + selectedFile.name;
+  analyzeBtn.disabled = false;
 });
 
-function analyzeManuscript() {
-  if (!manuscriptText.trim()) {
-    document.getElementById('message').textContent =
-      'Please select a valid text file.';
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+function showList(id, items, emptyMessage) {
+  const list = document.getElementById(id);
+  list.innerHTML = "";
+
+  if (!items.length) {
+    list.innerHTML = "<li>" + escapeHTML(emptyMessage) + "</li>";
     return;
   }
 
-  const text = manuscriptText;
-  const words = text.match(/\b[\w'-]+\b/g) || [];
-  const sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [];
-  const paragraphs = text.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+  items.forEach(item => {
+    const li = document.createElement("li");
+    li.textContent = item;
+    list.appendChild(li);
+  });
+}
 
-  document.getElementById('wordCount').textContent = words.length.toLocaleString();
-  document.getElementById('charCount').textContent = text.length.toLocaleString();
-  document.getElementById('sentenceCount').textContent = sentences.length.toLocaleString();
-  document.getElementById('paragraphCount').textContent = paragraphs.length.toLocaleString();
+async function extractText(file) {
+  const extension = file.name.split(".").pop().toLowerCase();
 
+  if (extension === "txt") {
+    return await file.text();
+  }
+
+  if (extension === "docx") {
+    if (typeof mammoth === "undefined") {
+      throw new Error("DOCX reading library could not load. Check your internet connection and try again.");
+    }
+
+    const arrayBuffer = await file.arrayBuffer();
+    const result = await mammoth.extractRawText({ arrayBuffer });
+    return result.value;
+  }
+
+  throw new Error("Unsupported file format.");
+}
+
+function analyzeText(text) {
+  const cleanedText = text
+    .replace(/\r\n?/g, "\n")
+    .replace(/\u00a0/g, " ");
+
+  const words = cleanedText.match(/[\p{L}\p{N}]+(?:['’][\p{L}]+)?/gu) || [];
+  const paragraphs = cleanedText
+    .split(/\n\s*\n/)
+    .map(p => p.trim())
+    .filter(Boolean);
+
+  const sentences = cleanedText
+    .replace(/\n+/g, " ")
+    .split(/(?<=[.!?])\s+/)
+    .map(s => s.trim())
+    .filter(s => /[\p{L}\p{N}]/u.test(s));
+
+  document.getElementById("wordCount").textContent = words.length.toLocaleString();
+  document.getElementById("charCount").textContent = cleanedText.length.toLocaleString();
+  document.getElementById("sentenceCount").textContent = sentences.length.toLocaleString();
+  document.getElementById("paragraphCount").textContent = paragraphs.length.toLocaleString();
+
+  // Adjacent repeated words
   const repeated = [];
-  const wordTokens = text.match(/\b[\w'-]+\b/g) || [];
+  const repeatedRegex = /\b([\p{L}\p{N}]+)\s+([\p{L}\p{N}]+)\b/giu;
+  let match;
 
-  for (let i = 1; i < wordTokens.length; i++) {
-    if (wordTokens[i].toLowerCase() === wordTokens[i - 1].toLowerCase()) {
-      repeated.push(wordTokens[i - 1] + ' ' + wordTokens[i]);
+  while ((match = repeatedRegex.exec(cleanedText)) !== null) {
+    if (match[1].toLowerCase() === match[2].toLowerCase()) {
+      repeated.push(match[1] + " " + match[2]);
     }
   }
 
-  showList('repeatedWords', repeated.slice(0, 30),
-    'No adjacent repeated words found.');
+  showList("repeatedWords", repeated, "No adjacent repeated words found.");
 
-  const commonWords = new Set([
-    'the','and','for','that','with','this','from','you','your','are',
-    'was','were','have','has','had','not','but','all','can','will',
-    'would','could','should','their','there','they','them','then',
-    'than','when','what','where','which','who','how','why','his',
-    'her','she','him','its','our','out','one','two','into','about',
-    'just','more','some','very','been','being','also','because',
-    'a','an','to','of','in','on','at','by','is','it','as','or',
-    'if','be','do','did','so','we','he','i','my','me'
-  ]);
-
+  // Frequent words
   const frequency = {};
 
   words.forEach(word => {
@@ -268,71 +377,72 @@ function analyzeManuscript() {
   });
 
   const frequent = Object.entries(frequency)
-    .filter(entry => entry[1] >= 5)
+    .filter(([, count]) => count >= 5)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 15)
-    .map(entry => `"${entry[0]}" — ${entry[1]} times`);
+    .map(([word, count]) => `"${word}" — ${count} times`);
 
-  showList('frequentWords', frequent,
-    'No words appeared five or more times outside the common-word list.');
+  showList("frequentWords", frequent, "No frequently used words found.");
 
+  // Long sentences
   const long = sentences
-    .map(s => s.trim())
-    .filter(s => (s.match(/\b[\w'-]+\b/g) || []).length > 30)
-    .slice(0, 15);
-
-  showList('longSentences', long,
-    'No sentences longer than 30 words found.');
-
-  const short = paragraphs
-    .filter(p => {
-      const count = (p.match(/\b[\w'-]+\b/g) || []).length;
-      return count > 0 && count < 5;
+    .filter(sentence => {
+      const count = sentence.match(/[\p{L}\p{N}]+/gu) || [];
+      return count.length > 30;
     })
-    .slice(0, 15)
-    .map(p => `"${p}"`);
+    .slice(0, 20);
 
-  showList('shortParagraphs', short,
-    'No paragraphs shorter than five words found.');
+  showList("longSentences", long, "No long sentences found.");
 
-  document.getElementById('report').style.display = 'block';
-  document.getElementById('message').textContent =
-    'Analysis completed successfully.';
+  // Short paragraphs
+  const short = paragraphs
+    .filter(paragraph => {
+      const count = paragraph.match(/[\p{L}\p{N}]+/gu) || [];
+      return count.length < 5;
+    })
+    .slice(0, 30);
+
+  showList("shortParagraphs", short, "No paragraphs shorter than five words found.");
 }
 
-function showList(id, items, emptyMessage) {
-  const list = document.getElementById(id);
-  list.innerHTML = '';
+analyzeBtn.addEventListener("click", async () => {
+  if (!selectedFile) return;
 
-  if (items.length === 0) {
-    const li = document.createElement('li');
-    li.textContent = emptyMessage;
-    list.appendChild(li);
-    return;
+  errorBox.textContent = "";
+  results.style.display = "none";
+  analyzeBtn.disabled = true;
+  analyzeBtn.textContent = "Analyzing...";
+
+  try {
+    manuscriptText = await extractText(selectedFile);
+
+    if (!manuscriptText.trim()) {
+      throw new Error("No readable text was found in this file.");
+    }
+
+    analyzeText(manuscriptText);
+    results.style.display = "block";
+
+    results.scrollIntoView({ behavior: "smooth" });
+
+  } catch (error) {
+    errorBox.textContent = error.message || "Something went wrong while analyzing the file.";
+  } finally {
+    analyzeBtn.disabled = false;
+    analyzeBtn.textContent = "Analyze Manuscript";
   }
+});
 
-  items.forEach(item => {
-    const li = document.createElement('li');
-    li.textContent = item;
-    list.appendChild(li);
-  });
-}
-
-function clearReportOnly() {
-  document.getElementById('report').style.display = 'none';
-  document.getElementById('message').textContent = '';
-  manuscriptText = '';
-}
-
-function clearAnalysis() {
-  fileInput.value = '';
-  manuscriptText = '';
-  analyzeButton.disabled = true;
-  document.getElementById('fileName').textContent = 'No file selected.';
-  document.getElementById('message').textContent = '';
-  document.getElementById('report').style.display = 'none';
-}
+clearBtn.addEventListener("click", () => {
+  fileInput.value = "";
+  selectedFile = null;
+  manuscriptText = "";
+  fileName.textContent = "No file selected.";
+  errorBox.textContent = "";
+  results.style.display = "none";
+  analyzeBtn.disabled = true;
+  analyzeBtn.textContent = "Analyze Manuscript";
+});
 </script>
-
 </body>
 </html>
