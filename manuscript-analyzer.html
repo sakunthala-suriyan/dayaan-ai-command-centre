@@ -1,0 +1,338 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dayaan AI Manuscript Analyzer</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 20px;
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+}
+.container {
+  max-width: 900px;
+  margin: 25px auto;
+  background: #17243a;
+  padding: 28px;
+  border-radius: 14px;
+}
+h1, h2 { color: #f4c76b; }
+p { color: #bdc9da; line-height: 1.6; }
+.back { color: #f4c76b; text-decoration: none; }
+.upload {
+  display: block;
+  margin: 20px 0;
+  padding: 22px;
+  border: 2px dashed #60738f;
+  border-radius: 10px;
+  text-align: center;
+  background: #1c2b42;
+}
+input[type="file"] {
+  display: block;
+  margin: 15px auto 0;
+  max-width: 100%;
+}
+button {
+  background: #f4c76b;
+  color: #101827;
+  border: none;
+  padding: 13px 20px;
+  border-radius: 7px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 10px 8px 10px 0;
+}
+button.secondary {
+  background: #34445c;
+  color: white;
+}
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(160px,1fr));
+  gap: 14px;
+  margin-top: 20px;
+}
+.stat {
+  background: #1c2b42;
+  border: 1px solid #34445c;
+  border-radius: 10px;
+  padding: 18px;
+}
+.stat strong {
+  display: block;
+  color: #f4c76b;
+  font-size: 25px;
+  margin-bottom: 6px;
+}
+.stat span { color: #bdc9da; font-size: 13px; }
+.result-section {
+  margin-top: 24px;
+  padding: 20px;
+  background: #1c2b42;
+  border: 1px solid #34445c;
+  border-radius: 10px;
+}
+.result-section li {
+  color: #e3eaf4;
+  margin: 12px 0;
+  line-height: 1.5;
+}
+#message { color: #9bd6a5; font-weight: bold; }
+#report { display: none; }
+.note {
+  font-size: 13px;
+  color: #aab8cb;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<a class="back" href="index.html">← Back to Command Centre</a>
+
+<h1>📚 Dayaan AI Manuscript Analyzer</h1>
+<p>Review basic manuscript statistics and identify possible writing issues before publishing.</p>
+
+<div class="upload">
+  <strong>Select your manuscript (.txt)</strong>
+  <p>Choose a plain text file from your device. Your manuscript stays in your browser.</p>
+  <input type="file" id="fileInput" accept=".txt,text/plain">
+</div>
+
+<p id="fileName">No file selected.</p>
+
+<button id="analyzeButton" onclick="analyzeManuscript()" disabled>
+Analyze Manuscript
+</button>
+<button class="secondary" onclick="clearAnalysis()">Clear</button>
+
+<p id="message"></p>
+
+<div id="report">
+  <h2>Analysis Overview</h2>
+
+  <div class="grid">
+    <div class="stat">
+      <strong id="wordCount">0</strong>
+      <span>Total Words</span>
+    </div>
+    <div class="stat">
+      <strong id="charCount">0</strong>
+      <span>Characters</span>
+    </div>
+    <div class="stat">
+      <strong id="sentenceCount">0</strong>
+      <span>Sentences (estimated)</span>
+    </div>
+    <div class="stat">
+      <strong id="paragraphCount">0</strong>
+      <span>Paragraphs</span>
+    </div>
+  </div>
+
+  <div class="result-section">
+    <h2>1. Repeated Words</h2>
+    <p class="note">Adjacent repeated words, such as "the the".</p>
+    <ul id="repeatedWords"></ul>
+  </div>
+
+  <div class="result-section">
+    <h2>2. Frequently Used Words</h2>
+    <p class="note">Common words are excluded from this list. Frequent words are not automatically errors.</p>
+    <ul id="frequentWords"></ul>
+  </div>
+
+  <div class="result-section">
+    <h2>3. Long Sentences</h2>
+    <p class="note">Sentences containing more than 30 words. Review these for readability.</p>
+    <ul id="longSentences"></ul>
+  </div>
+
+  <div class="result-section">
+    <h2>4. Empty or Short Paragraphs</h2>
+    <p class="note">Very short paragraphs are listed for manual review. They may be intentional.</p>
+    <ul id="shortParagraphs"></ul>
+  </div>
+
+  <p class="note">
+    This is a basic text-analysis tool, not an AI proofreader.
+    It cannot reliably detect grammar errors, plagiarism, originality,
+    AI-generated writing or factual inaccuracies. Always review the manuscript manually.
+  </p>
+</div>
+</div>
+
+<script>
+let manuscriptText = '';
+
+const fileInput = document.getElementById('fileInput');
+const analyzeButton = document.getElementById('analyzeButton');
+
+fileInput.addEventListener('change', function() {
+  const file = this.files[0];
+
+  clearReportOnly();
+
+  if (!file) {
+    document.getElementById('fileName').textContent = 'No file selected.';
+    analyzeButton.disabled = true;
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    document.getElementById('message').textContent =
+      'File is too large. Maximum size is 5 MB.';
+    this.value = '';
+    analyzeButton.disabled = true;
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = function(event) {
+    manuscriptText = event.target.result;
+    document.getElementById('fileName').textContent =
+      'Selected: ' + file.name;
+    document.getElementById('message').textContent =
+      'File loaded successfully. Ready to analyze.';
+    analyzeButton.disabled = false;
+  };
+
+  reader.onerror = function() {
+    document.getElementById('message').textContent =
+      'Unable to read this file. Please try another TXT file.';
+    analyzeButton.disabled = true;
+  };
+
+  reader.readAsText(file);
+});
+
+function analyzeManuscript() {
+  if (!manuscriptText.trim()) {
+    document.getElementById('message').textContent =
+      'Please select a valid text file.';
+    return;
+  }
+
+  const text = manuscriptText;
+  const words = text.match(/\b[\w'-]+\b/g) || [];
+  const sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [];
+  const paragraphs = text.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+
+  document.getElementById('wordCount').textContent = words.length.toLocaleString();
+  document.getElementById('charCount').textContent = text.length.toLocaleString();
+  document.getElementById('sentenceCount').textContent = sentences.length.toLocaleString();
+  document.getElementById('paragraphCount').textContent = paragraphs.length.toLocaleString();
+
+  const repeated = [];
+  const wordTokens = text.match(/\b[\w'-]+\b/g) || [];
+
+  for (let i = 1; i < wordTokens.length; i++) {
+    if (wordTokens[i].toLowerCase() === wordTokens[i - 1].toLowerCase()) {
+      repeated.push(wordTokens[i - 1] + ' ' + wordTokens[i]);
+    }
+  }
+
+  showList('repeatedWords', repeated.slice(0, 30),
+    'No adjacent repeated words found.');
+
+  const commonWords = new Set([
+    'the','and','for','that','with','this','from','you','your','are',
+    'was','were','have','has','had','not','but','all','can','will',
+    'would','could','should','their','there','they','them','then',
+    'than','when','what','where','which','who','how','why','his',
+    'her','she','him','its','our','out','one','two','into','about',
+    'just','more','some','very','been','being','also','because',
+    'a','an','to','of','in','on','at','by','is','it','as','or',
+    'if','be','do','did','so','we','he','i','my','me'
+  ]);
+
+  const frequency = {};
+
+  words.forEach(word => {
+    const normalized = word.toLowerCase();
+
+    if (normalized.length > 2 && !commonWords.has(normalized)) {
+      frequency[normalized] = (frequency[normalized] || 0) + 1;
+    }
+  });
+
+  const frequent = Object.entries(frequency)
+    .filter(entry => entry[1] >= 5)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 15)
+    .map(entry => `"${entry[0]}" — ${entry[1]} times`);
+
+  showList('frequentWords', frequent,
+    'No words appeared five or more times outside the common-word list.');
+
+  const long = sentences
+    .map(s => s.trim())
+    .filter(s => (s.match(/\b[\w'-]+\b/g) || []).length > 30)
+    .slice(0, 15);
+
+  showList('longSentences', long,
+    'No sentences longer than 30 words found.');
+
+  const short = paragraphs
+    .filter(p => {
+      const count = (p.match(/\b[\w'-]+\b/g) || []).length;
+      return count > 0 && count < 5;
+    })
+    .slice(0, 15)
+    .map(p => `"${p}"`);
+
+  showList('shortParagraphs', short,
+    'No paragraphs shorter than five words found.');
+
+  document.getElementById('report').style.display = 'block';
+  document.getElementById('message').textContent =
+    'Analysis completed successfully.';
+}
+
+function showList(id, items, emptyMessage) {
+  const list = document.getElementById(id);
+  list.innerHTML = '';
+
+  if (items.length === 0) {
+    const li = document.createElement('li');
+    li.textContent = emptyMessage;
+    list.appendChild(li);
+    return;
+  }
+
+  items.forEach(item => {
+    const li = document.createElement('li');
+    li.textContent = item;
+    list.appendChild(li);
+  });
+}
+
+function clearReportOnly() {
+  document.getElementById('report').style.display = 'none';
+  document.getElementById('message').textContent = '';
+  manuscriptText = '';
+}
+
+function clearAnalysis() {
+  fileInput.value = '';
+  manuscriptText = '';
+  analyzeButton.disabled = true;
+  document.getElementById('fileName').textContent = 'No file selected.';
+  document.getElementById('message').textContent = '';
+  document.getElementById('report').style.display = 'none';
+}
+</script>
+
+</body>
+</html>
