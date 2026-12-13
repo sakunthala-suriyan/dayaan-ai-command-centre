@@ -44,9 +44,17 @@ footer {
   color: #9baac0;
   padding: 25px;
 }
+a .card {
+  transition: border-color 0.2s, transform 0.2s;
+}
+a:hover .card {
+  border-color: #f4c76b;
+  transform: translateY(-2px);
+}
 </style>
 </head>
 <body>
+
 <header>
   <h1>Dayaan AI Command Centre</h1>
   <p>Your workspace for AI tools, publishing and digital business.</p>
@@ -55,6 +63,8 @@ footer {
 <main>
   <h2>My Workspace</h2>
   <div class="grid">
+
+    <!-- KDP Publishing -->
 
     <a href="cover-maker.html" style="text-decoration:none; color:inherit;">
       <div class="card">
@@ -70,16 +80,28 @@ footer {
       <span class="status">Coming soon</span>
     </div>
 
-    <div class="card">
-      <h3>🎨 KDP Cover Maker</h3>
-      <p>Calculate paperback cover and spine dimensions.</p>
-      <span class="status">First module to build</span>
-    </div>
+    <a href="kdp-book-checker.html" style="text-decoration:none; color:inherit;">
+      <div class="card">
+        <h3>📚 KDP Book Checker</h3>
+        <p>Review manuscript quality and complete your KDP pre-publishing checklist.</p>
+        <span class="status">Live Tool →</span>
+      </div>
+    </a>
+
+    <a href="manuscript-analyzer.html" style="text-decoration:none; color:inherit;">
+      <div class="card">
+        <h3>📝 Manuscript Analyzer</h3>
+        <p>Analyze manuscript statistics, writing issues and formatting.</p>
+        <span class="status">Live Tool →</span>
+      </div>
+    </a>
+
+    <!-- PDF & Image Tools -->
 
     <div class="card">
       <h3>🖼️ PDF & Image Tools</h3>
-      <p>Access PDF compression and image conversion tools.</p>
-      <span class="status">Tools in development</span>
+      <p>Access image resizing, conversion and PDF utilities.</p>
+      <span class="status">Tool Collection</span>
     </div>
 
     <a href="image-upscaler.html" style="text-decoration:none; color:inherit;">
@@ -122,27 +144,15 @@ footer {
       </div>
     </a>
 
-    <a href="kdp-book-checker.html" style="text-decoration:none; color:inherit;">
-      <div class="card">
-        <h3>📚 KDP Book Checker</h3>
-        <p>Review manuscript quality and complete your KDP pre-publishing checklist.</p>
-        <span class="status">Live Tool →</span>
-      </div>
-    </a>
-
-    <a href="manuscript-analyzer.html" style="text-decoration:none; color:inherit;">
-      <div class="card">
-        <h3>📝 Manuscript Analyzer</h3>
-        <p>Analyze manuscript statistics, writing issues and formatting.</p>
-        <span class="status">Live Tool →</span>
-      </div>
-    </a>
+    <!-- Marketing -->
 
     <div class="card">
       <h3>📌 Marketing Agent</h3>
       <p>Organise Pinterest and product promotion.</p>
       <span class="status">Coming soon</span>
     </div>
+
+    <!-- Business Management -->
 
     <div class="card">
       <h3>📊 Business Planner</h3>
@@ -154,5 +164,6 @@ footer {
 </main>
 
 <footer>Dayaan AI Command Centre · Built step by step</footer>
+
 </body>
 </html>
