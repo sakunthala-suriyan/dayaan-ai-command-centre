@@ -1,0 +1,164 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dayaan AI - Marketing Agent</title>
+<style>
+:root {
+  --bg:#0b1220;--panel:#131f33;--panel2:#192840;
+  --gold:#e6bd62;--text:#f3f5fa;--muted:#9ba9bd;
+  --border:#2b3b53;--green:#53c69a;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:25px;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+.container{max-width:1150px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px;margin-bottom:28px}
+h1,h2{color:var(--gold)}
+h1{margin:0 0 8px}
+h2{font-size:20px;margin-top:30px}
+.subtitle,.meta{color:var(--muted)}
+.back{color:var(--gold);text-decoration:none;border:1px solid var(--gold);padding:10px 16px;border-radius:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:15px}
+.card,.section{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px}
+.number{font-size:30px;color:var(--gold);font-weight:bold}
+.stat-label{color:var(--muted);margin-top:8px}
+.section{margin-top:18px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:15px}
+input,select,textarea{width:100%;padding:12px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:7px;font-size:14px}
+textarea{min-height:85px;resize:vertical}
+button{background:var(--gold);color:#172033;border:0;border-radius:7px;padding:11px 16px;cursor:pointer;font-weight:bold}
+button:hover{opacity:.88}
+.delete{background:#713d48;color:white}
+.item{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.item-info{flex:1;min-width:170px}
+.item-info strong{display:block;margin-bottom:6px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{padding:8px 11px;font-size:12px}
+.tag{display:inline-block;color:var(--gold);background:#34301f;padding:4px 8px;border-radius:5px;font-size:12px;margin-top:5px}
+.empty{color:var(--muted);padding:12px 0}
+footer{text-align:center;color:var(--muted);margin:35px 0 10px;font-size:12px}
+@media(max-width:600px){body{padding:14px}}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<div>
+<h1>Marketing Agent</h1>
+<p class="subtitle">Dayaan AI Command Centre · Plan and organise your promotions</p>
+</div>
+<a class="back" href="index.html">← Dashboard</a>
+</header>
+
+<div class="stats">
+<div class="card"><div class="number" id="postCount">0</div><div class="stat-label">Total Posts</div></div>
+<div class="card"><div class="number" id="plannedCount">0</div><div class="stat-label">Planned Posts</div></div>
+<div class="card"><div class="number" id="publishedCount">0</div><div class="stat-label">Published Posts</div></div>
+<div class="card"><div class="number" id="campaignCount">0</div><div class="stat-label">Campaigns</div></div>
+</div>
+
+<h2>01 · Pinterest Content Planner</h2>
+<div class="section">
+<div class="form-grid">
+<input id="postTitle" placeholder="Pin or post title">
+<select id="postPlatform"><option>Pinterest</option><option>Instagram</option><option>Facebook</option><option>Other</option></select>
+<input id="postDate" type="date">
+<select id="postStatus"><option>Planned</option><option>Created</option><option>Published</option></select>
+</div>
+<textarea id="postDescription" placeholder="Post description, keywords or link (optional)"></textarea><br><br>
+<button onclick="addPost()">+ Add Post</button>
+<div id="postsList"></div>
+</div>
+
+<h2>02 · Campaign Tracker</h2>
+<div class="section">
+<div class="form-grid">
+<input id="campaignName" placeholder="Campaign name">
+<select id="campaignChannel"><option>Pinterest</option><option>Amazon KDP</option><option>Creatly</option><option>Instagram</option><option>Other</option></select>
+<input id="campaignStart" type="date">
+<input id="campaignEnd" type="date">
+</div>
+<button onclick="addCampaign()">+ Add Campaign</button>
+<div id="campaignsList"></div>
+</div>
+
+<h2>03 · Promotion Tasks</h2>
+<div class="section">
+<div class="form-grid">
+<input id="taskName" placeholder="Promotion task">
+<select id="taskPriority"><option>Medium</option><option>High</option><option>Low</option></select>
+<input id="taskDeadline" type="date">
+</div>
+<button onclick="addTask()">+ Add Task</button>
+<div id="tasksList"></div>
+</div>
+
+<h2>04 · Marketing Notes</h2>
+<div class="section">
+<textarea id="noteText" placeholder="Save marketing ideas, keywords and reminders..."></textarea><br><br>
+<button onclick="addNote()">+ Save Note</button>
+<div id="notesList"></div>
+</div>
+
+<footer>Dayaan AI Command Centre · Marketing Agent</footer>
+</div>
+
+<script>
+const KEY="dayaanMarketingAgent_v1";
+let data=JSON.parse(localStorage.getItem(KEY)||"null")||{posts:[],campaigns:[],tasks:[],notes:[]};
+
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function val(name){return document.getElementById(name).value.trim()}
+function clear(name){document.getElementById(name).value=""}
+function addPost(){
+ if(!val("postTitle"))return alert("Enter a post title.");
+ data.posts.push({id:id(),title:val("postTitle"),platform:val("postPlatform"),date:val("postDate"),status:val("postStatus"),description:val("postDescription")});
+ ["postTitle","postDate","postDescription"].forEach(clear);save();
+}
+function addCampaign(){
+ if(!val("campaignName"))return alert("Enter a campaign name.");
+ data.campaigns.push({id:id(),name:val("campaignName"),channel:val("campaignChannel"),start:val("campaignStart"),end:val("campaignEnd")});
+ ["campaignName","campaignStart","campaignEnd"].forEach(clear);save();
+}
+function addTask(){
+ if(!val("taskName"))return alert("Enter a task.");
+ data.tasks.push({id:id(),name:val("taskName"),priority:val("taskPriority"),deadline:val("taskDeadline"),done:false});
+ ["taskName","taskDeadline"].forEach(clear);save();
+}
+function addNote(){
+ if(!val("noteText"))return alert("Write a note first.");
+ data.notes.push({id:id(),text:val("noteText")});clear("noteText");save();
+}
+function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function remove(type,itemId){
+ if(!confirm("Delete this item?"))return;
+ data[type]=data[type].filter(x=>x.id!==itemId);save();
+}
+function toggleTask(itemId){
+ const t=data.tasks.find(x=>x.id===itemId);if(t)t.done=!t.done;save();
+}
+function list(elementId,items,type,template){
+ const el=document.getElementById(elementId);
+ if(!items.length){el.innerHTML='<p class="empty">Nothing added yet.</p>';return}
+ el.innerHTML=items.map(x=>`<div class="item"><div class="item-info">${template(x)}</div><div class="actions">
+ ${type==="tasks"?`<button onclick="toggleTask('${x.id}')">${x.done?"Undo":"Complete"}</button>`:""}
+ <button class="delete" onclick="remove('${type}','${x.id}')">Delete</button>
+ </div></div>`).join("");
+}
+function render(){
+ document.getElementById("postCount").textContent=data.posts.length;
+ document.getElementById("plannedCount").textContent=data.posts.filter(x=>x.status!=="Published").length;
+ document.getElementById("publishedCount").textContent=data.posts.filter(x=>x.status==="Published").length;
+ document.getElementById("campaignCount").textContent=data.campaigns.length;
+ list("postsList",data.posts,"posts",x=>`<strong>${safe(x.title)}</strong><span class="meta">${safe(x.platform)} · ${safe(x.status)} ${x.date?"· "+safe(x.date):""}</span>${x.description?`<p class="meta">${safe(x.description)}</p>`:""}`);
+ list("campaignsList",data.campaigns,"campaigns",x=>`<strong>${safe(x.name)}</strong><span class="meta">${safe(x.channel)} ${x.start?"· "+safe(x.start):""} ${x.end?"to "+safe(x.end):""}</span>`);
+ list("tasksList",data.tasks,"tasks",x=>`<strong>${safe(x.name)}</strong><span class="meta">${safe(x.priority)} ${x.deadline?"· "+safe(x.deadline):""} · ${x.done?"Completed":"Pending"}</span>`);
+ list("notesList",data.notes,"notes",x=>`<strong>${safe(x.text)}</strong>`);
+}
+render();
+</script>
+</body>
+</html>
