@@ -1,0 +1,354 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KDP Assistant | Dayaan AI</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+}
+header {
+  padding: 25px;
+  background: #17243a;
+  border-bottom: 1px solid #34445c;
+}
+header h1 { color: #f4c76b; margin: 0 0 8px; }
+header p { color: #b8c5d8; }
+a { color: #f4c76b; text-decoration: none; }
+main { max-width: 1050px; margin: auto; padding: 22px; }
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(150px,1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.stat, .section {
+  background: #1c2b42;
+  border: 1px solid #34445c;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.stat strong {
+  display: block;
+  font-size: 27px;
+  color: #f4c76b;
+}
+.stat span { color: #bdc9da; font-size: 13px; }
+h2 { color: #f4c76b; margin-top: 0; }
+input, select, textarea {
+  width: 100%;
+  padding: 11px;
+  margin: 6px 0 12px;
+  border-radius: 7px;
+  border: 1px solid #53647d;
+  background: #101827;
+  color: white;
+}
+textarea { min-height: 85px; resize: vertical; }
+button {
+  padding: 10px 15px;
+  border: 0;
+  border-radius: 7px;
+  background: #f4c76b;
+  color: #17243a;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 4px 3px 4px 0;
+}
+button.delete { background: #9b4545; color: white; }
+button.secondary { background: #53647d; color: white; }
+.entry {
+  background: #243650;
+  border: 1px solid #40516a;
+  border-radius: 8px;
+  padding: 14px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.entry h3 { margin: 0 0 8px; color: #f4c76b; }
+.meta { color: #bdc9da; font-size: 13px; line-height: 1.6; }
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+  color: #e1e8f2;
+}
+.check-row input { width: auto; margin: 0; }
+.progress {
+  height: 9px;
+  background: #101827;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 12px;
+}
+.progress div {
+  height: 100%;
+  background: #9bd6a5;
+  width: 0%;
+}
+.empty { color: #9baac0; font-size: 14px; }
+footer { text-align: center; color: #9baac0; padding: 25px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📚 KDP Assistant</h1>
+  <p>Dayaan AI Command Centre · Manage your book publishing journey</p>
+  <a href="index.html">← Back to Dashboard</a>
+</header>
+
+<main>
+
+<div class="summary">
+  <div class="stat"><strong id="totalBooks">0</strong><span>Total Books</span></div>
+  <div class="stat"><strong id="publishedBooks">0</strong><span>Published</span></div>
+  <div class="stat"><strong id="workingBooks">0</strong><span>In Progress</span></div>
+  <div class="stat"><strong id="totalTasks">0</strong><span>Pending Tasks</span></div>
+</div>
+
+<section class="section">
+<h2>01 · Book Publishing Tracker</h2>
+
+<label>Book Title</label>
+<input id="bookTitle" placeholder="Enter book title">
+
+<label>Book Type</label>
+<select id="bookType">
+  <option>Coloring Book</option>
+  <option>Activity Book</option>
+  <option>Planner</option>
+  <option>Journal</option>
+  <option>Nonfiction Ebook</option>
+  <option>Other</option>
+</select>
+
+<label>Publishing Status</label>
+<select id="bookStatus">
+  <option>Idea</option>
+  <option>Writing</option>
+  <option>Designing</option>
+  <option>Editing</option>
+  <option>Quality Check</option>
+  <option>Ready to Upload</option>
+  <option>In Review</option>
+  <option>Published</option>
+</select>
+
+<label>Platform</label>
+<select id="bookPlatform">
+  <option>Amazon KDP</option>
+  <option>Creatly</option>
+  <option>Both</option>
+  <option>Other</option>
+</select>
+
+<label>Notes (optional)</label>
+<textarea id="bookNotes" placeholder="Add book progress or reminders"></textarea>
+
+<button onclick="addBook()">+ Add Book</button>
+<div id="bookList"></div>
+</section>
+
+<section class="section">
+<h2>02 · Publishing Quality Checklist</h2>
+<p class="meta">Complete these checks before uploading a book.</p>
+<div id="checklist"></div>
+<div class="progress"><div id="checkProgress"></div></div>
+<p id="checkCount" class="meta">0 of 8 checks completed</p>
+</section>
+
+<section class="section">
+<h2>03 · KDP Publishing Tasks</h2>
+<input id="taskName" placeholder="Enter a publishing task">
+<select id="taskPriority">
+  <option>Medium</option>
+  <option>High</option>
+  <option>Low</option>
+</select>
+<button onclick="addTask()">+ Add Task</button>
+<div id="taskList"></div>
+</section>
+
+<section class="section">
+<h2>04 · Publishing Notes</h2>
+<textarea id="noteInput" placeholder="Write publishing ideas, reminders or research notes..."></textarea>
+<button onclick="addNote()">+ Save Note</button>
+<div id="noteList"></div>
+</section>
+
+</main>
+
+<footer>Dayaan AI Command Centre · KDP Assistant</footer>
+
+<script>
+const KEY = "dayaanKdpAssistant_v1";
+
+let data = JSON.parse(localStorage.getItem(KEY) || '{"books":[],"tasks":[],"notes":[],"checks":[]}');
+
+const checklistItems = [
+  "Grammar, spelling and punctuation checked",
+  "AI-generated or repetitive content reviewed",
+  "Originality and content accuracy checked",
+  "Book continuity and terminology checked",
+  "Images checked for quality and repetition",
+  "Margins, bleed and layout checked",
+  "Fonts, page numbers and formatting checked",
+  "Final reader value and completeness reviewed"
+];
+
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(data));
+  render();
+}
+
+function safe(value) {
+  return String(value || "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;",
+    '"':"&quot;", "'":"&#39;"
+  })[c]);
+}
+
+function addBook() {
+  const title = document.getElementById("bookTitle").value.trim();
+  if (!title) { alert("Please enter a book title."); return; }
+
+  data.books.push({
+    id: Date.now(),
+    title,
+    type: document.getElementById("bookType").value,
+    status: document.getElementById("bookStatus").value,
+    platform: document.getElementById("bookPlatform").value,
+    notes: document.getElementById("bookNotes").value.trim()
+  });
+
+  document.getElementById("bookTitle").value = "";
+  document.getElementById("bookNotes").value = "";
+  save();
+}
+
+function updateBook(id, field, value) {
+  const book = data.books.find(b => b.id === id);
+  if (book) { book[field] = value; save(); }
+}
+
+function deleteBook(id) {
+  if (confirm("Delete this book record?")) {
+    data.books = data.books.filter(b => b.id !== id);
+    save();
+  }
+}
+
+function addTask() {
+  const name = document.getElementById("taskName").value.trim();
+  if (!name) { alert("Please enter a task."); return; }
+
+  data.tasks.push({
+    id: Date.now(),
+    name,
+    priority: document.getElementById("taskPriority").value,
+    done: false
+  });
+
+  document.getElementById("taskName").value = "";
+  save();
+}
+
+function toggleTask(id) {
+  const task = data.tasks.find(t => t.id === id);
+  if (task) { task.done = !task.done; save(); }
+}
+
+function deleteTask(id) {
+  data.tasks = data.tasks.filter(t => t.id !== id);
+  save();
+}
+
+function addNote() {
+  const note = document.getElementById("noteInput").value.trim();
+  if (!note) { alert("Please write a note."); return; }
+
+  data.notes.push({ id: Date.now(), text: note });
+  document.getElementById("noteInput").value = "";
+  save();
+}
+
+function deleteNote(id) {
+  data.notes = data.notes.filter(n => n.id !== id);
+  save();
+}
+
+function toggleCheck(index, checked) {
+  data.checks[index] = checked;
+  save();
+}
+
+function render() {
+  const published = data.books.filter(b => b.status === "Published").length;
+  document.getElementById("totalBooks").textContent = data.books.length;
+  document.getElementById("publishedBooks").textContent = published;
+  document.getElementById("workingBooks").textContent = data.books.length - published;
+  document.getElementById("totalTasks").textContent = data.tasks.filter(t => !t.done).length;
+
+  document.getElementById("bookList").innerHTML =
+    data.books.length ? data.books.map(b => `
+      <div class="entry">
+        <h3>${safe(b.title)}</h3>
+        <div class="meta">${safe(b.type)} · ${safe(b.platform)}</div>
+        <label class="meta">Update status</label>
+        <select onchange="updateBook(${b.id},'status',this.value)">
+          ${["Idea","Writing","Designing","Editing","Quality Check","Ready to Upload","In Review","Published"].map(s =>
+            `<option ${b.status===s?"selected":""}>${s}</option>`
+          ).join("")}
+        </select>
+        ${b.notes ? `<p class="meta">${safe(b.notes)}</p>` : ""}
+        <button class="delete" onclick="deleteBook(${b.id})">Delete Book</button>
+      </div>
+    `).join("") : '<p class="empty">No books added yet.</p>';
+
+  document.getElementById("checklist").innerHTML = checklistItems.map((item,i) => `
+    <label class="check-row">
+      <input type="checkbox" ${data.checks[i] ? "checked" : ""}
+        onchange="toggleCheck(${i},this.checked)">
+      <span>${item}</span>
+    </label>
+  `).join("");
+
+  const completed = checklistItems.filter((_,i) => data.checks[i]).length;
+  document.getElementById("checkProgress").style.width =
+    (completed / checklistItems.length * 100) + "%";
+  document.getElementById("checkCount").textContent =
+    completed + " of " + checklistItems.length + " checks completed";
+
+  document.getElementById("taskList").innerHTML =
+    data.tasks.length ? data.tasks.map(t => `
+      <div class="entry">
+        <strong style="${t.done ? 'text-decoration:line-through;opacity:.6' : ''}">${safe(t.name)}</strong>
+        <p class="meta">${safe(t.priority)} · ${t.done ? "Completed" : "Pending"}</p>
+        <button class="secondary" onclick="toggleTask(${t.id})">${t.done ? "Undo" : "Complete"}</button>
+        <button class="delete" onclick="deleteTask(${t.id})">Delete</button>
+      </div>
+    `).join("") : '<p class="empty">No tasks added yet.</p>';
+
+  document.getElementById("noteList").innerHTML =
+    data.notes.length ? data.notes.map(n => `
+      <div class="entry">
+        <p>${safe(n.text)}</p>
+        <button class="delete" onclick="deleteNote(${n.id})">Delete Note</button>
+      </div>
+    `).join("") : '<p class="empty">No notes saved yet.</p>';
+}
+
+render();
+</script>
+
+</body>
+</html>
