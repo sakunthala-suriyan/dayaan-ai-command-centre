@@ -1,0 +1,354 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dayaan AI - Business Planner</title>
+<style>
+:root {
+  --bg: #0b1220;
+  --panel: #131f33;
+  --panel2: #192840;
+  --gold: #e6bd62;
+  --text: #f3f5fa;
+  --muted: #9ba9bd;
+  --border: #2b3b53;
+  --green: #53c69a;
+  --red: #ed8585;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 25px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, sans-serif;
+}
+.container { max-width: 1150px; margin: auto; }
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-bottom: 28px;
+}
+h1 { color: var(--gold); margin: 0 0 8px; }
+.subtitle { color: var(--muted); margin: 0; }
+.back {
+  color: var(--gold);
+  text-decoration: none;
+  border: 1px solid var(--gold);
+  padding: 10px 16px;
+  border-radius: 8px;
+}
+h2 { color: var(--gold); font-size: 20px; margin-top: 30px; }
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(180px,1fr));
+  gap: 15px;
+}
+.card, .section {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+}
+.stat-number { font-size: 30px; color: var(--gold); font-weight: bold; }
+.stat-label { color: var(--muted); margin-top: 8px; }
+.section { margin-top: 18px; }
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(180px,1fr));
+  gap: 12px;
+  margin-bottom: 15px;
+}
+input, select, textarea {
+  width: 100%;
+  padding: 12px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 14px;
+}
+textarea { min-height: 85px; resize: vertical; }
+button {
+  background: var(--gold);
+  color: #172033;
+  border: none;
+  border-radius: 7px;
+  padding: 11px 16px;
+  cursor: pointer;
+  font-weight: bold;
+}
+button:hover { opacity: .88; }
+.delete { background: #713d48; color: white; }
+.complete { background: #24634f; color: white; }
+.item {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.item-info { flex: 1; min-width: 160px; }
+.item-info strong { display: block; margin-bottom: 6px; }
+.meta { color: var(--muted); font-size: 13px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.actions button { padding: 8px 11px; font-size: 12px; }
+.tag {
+  display: inline-block;
+  color: var(--gold);
+  background: #34301f;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 12px;
+  margin-top: 5px;
+}
+.empty { color: var(--muted); padding: 12px 0; }
+footer { text-align: center; color: var(--muted); margin: 35px 0 10px; font-size: 12px; }
+@media(max-width:600px) {
+  body { padding: 14px; }
+  header { align-items: flex-start; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div>
+    <h1>Business Planner</h1>
+    <p class="subtitle">Dayaan AI Command Centre · Manage your business in one place</p>
+  </div>
+  <a class="back" href="index.html">← Dashboard</a>
+</header>
+
+<div class="stats">
+  <div class="card">
+    <div class="stat-number" id="projectCount">0</div>
+    <div class="stat-label">Total Projects</div>
+  </div>
+  <div class="card">
+    <div class="stat-number" id="taskCount">0</div>
+    <div class="stat-label">Pending Tasks</div>
+  </div>
+  <div class="card">
+    <div class="stat-number" id="completedCount">0</div>
+    <div class="stat-label">Completed Tasks</div>
+  </div>
+  <div class="card">
+    <div class="stat-number" id="goalCount">0</div>
+    <div class="stat-label">Active Goals</div>
+  </div>
+</div>
+
+<h2>01 · Project Tracker</h2>
+<div class="section">
+  <div class="form-grid">
+    <input id="projectName" placeholder="Project name">
+    <select id="projectCategory">
+      <option>KDP Publishing</option>
+      <option>Creatly Digital Products</option>
+      <option>Pinterest Marketing</option>
+      <option>Dayaan AI</option>
+      <option>Other</option>
+    </select>
+  </div>
+  <button onclick="addProject()">+ Add Project</button>
+  <div id="projectsList"></div>
+</div>
+
+<h2>02 · Task Manager</h2>
+<div class="section">
+  <div class="form-grid">
+    <input id="taskName" placeholder="Task description">
+    <select id="taskPriority">
+      <option>Medium</option>
+      <option>High</option>
+      <option>Low</option>
+    </select>
+    <input id="taskDeadline" type="date">
+  </div>
+  <button onclick="addTask()">+ Add Task</button>
+  <div id="tasksList"></div>
+</div>
+
+<h2>03 · Goal Tracker</h2>
+<div class="section">
+  <div class="form-grid">
+    <input id="goalName" placeholder="Your business goal">
+    <select id="goalPeriod">
+      <option>Weekly</option>
+      <option>Monthly</option>
+      <option>Yearly</option>
+    </select>
+    <input id="goalTarget" placeholder="Target (optional)">
+  </div>
+  <button onclick="addGoal()">+ Add Goal</button>
+  <div id="goalsList"></div>
+</div>
+
+<h2>04 · Business Notes</h2>
+<div class="section">
+  <textarea id="noteText" placeholder="Write your business ideas, reminders or plans..."></textarea>
+  <br><br>
+  <button onclick="addNote()">+ Save Note</button>
+  <div id="notesList"></div>
+</div>
+
+<footer>
+  Dayaan AI Command Centre · Business Planner
+  <br>Information is saved locally in this browser.
+</footer>
+</div>
+
+<script>
+const STORAGE_KEY = "dayaanBusinessPlanner_v1";
+
+let data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
+  projects: [],
+  tasks: [],
+  goals: [],
+  notes: []
+};
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  render();
+}
+
+function makeId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+}
+
+function addProject() {
+  const name = document.getElementById("projectName").value.trim();
+  const category = document.getElementById("projectCategory").value;
+  if (!name) return alert("Please enter a project name.");
+
+  data.projects.push({ id: makeId(), name, category });
+  document.getElementById("projectName").value = "";
+  save();
+}
+
+function addTask() {
+  const name = document.getElementById("taskName").value.trim();
+  const priority = document.getElementById("taskPriority").value;
+  const deadline = document.getElementById("taskDeadline").value;
+  if (!name) return alert("Please enter a task.");
+
+  data.tasks.push({
+    id: makeId(), name, priority, deadline, done: false
+  });
+  document.getElementById("taskName").value = "";
+  document.getElementById("taskDeadline").value = "";
+  save();
+}
+
+function addGoal() {
+  const name = document.getElementById("goalName").value.trim();
+  const period = document.getElementById("goalPeriod").value;
+  const target = document.getElementById("goalTarget").value.trim();
+  if (!name) return alert("Please enter a goal.");
+
+  data.goals.push({ id: makeId(), name, period, target });
+  document.getElementById("goalName").value = "";
+  document.getElementById("goalTarget").value = "";
+  save();
+}
+
+function addNote() {
+  const text = document.getElementById("noteText").value.trim();
+  if (!text) return alert("Please write a note first.");
+
+  data.notes.push({ id: makeId(), text });
+  document.getElementById("noteText").value = "";
+  save();
+}
+
+function removeItem(type, id) {
+  if (!confirm("Delete this item?")) return;
+  data[type] = data[type].filter(item => item.id !== id);
+  save();
+}
+
+function toggleTask(id) {
+  const task = data.tasks.find(item => item.id === id);
+  if (task) task.done = !task.done;
+  save();
+}
+
+function safe(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+function renderList(elementId, items, type, template) {
+  const element = document.getElementById(elementId);
+  if (!items.length) {
+    element.innerHTML = '<p class="empty">Nothing added yet.</p>';
+    return;
+  }
+
+  element.innerHTML = items.map(item => `
+    <div class="item">
+      <div class="item-info">${template(item)}</div>
+      <div class="actions">
+        ${type === "tasks" ? `
+          <button class="complete" onclick="toggleTask('${item.id}')">
+            ${item.done ? "Undo" : "Complete"}
+          </button>` : ""}
+        <button class="delete" onclick="removeItem('${type}','${item.id}')">Delete</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function render() {
+  document.getElementById("projectCount").textContent = data.projects.length;
+  document.getElementById("taskCount").textContent =
+    data.tasks.filter(t => !t.done).length;
+  document.getElementById("completedCount").textContent =
+    data.tasks.filter(t => t.done).length;
+  document.getElementById("goalCount").textContent = data.goals.length;
+
+  renderList("projectsList", data.projects, "projects", p => `
+    <strong>${safe(p.name)}</strong>
+    <span class="tag">${safe(p.category)}</span>
+  `);
+
+  renderList("tasksList", data.tasks, "tasks", t => `
+    <strong>${safe(t.name)} ${t.done ? "✓" : ""}</strong>
+    <span class="meta">Priority: ${safe(t.priority)}
+    ${t.deadline ? " · Deadline: " + safe(t.deadline) : ""}</span>
+    <span class="tag">${t.done ? "Completed" : "Pending"}</span>
+  `);
+
+  renderList("goalsList", data.goals, "goals", g => `
+    <strong>${safe(g.name)}</strong>
+    <span class="meta">${safe(g.period)}
+    ${g.target ? " · Target: " + safe(g.target) : ""}</span>
+  `);
+
+  renderList("notesList", data.notes, "notes", n => `
+    <strong>${safe(n.text)}</strong>
+  `);
+}
+
+render();
+</script>
+</body>
+</html>
