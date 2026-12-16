@@ -1,0 +1,591 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dayaan KDP Book Previewer</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+}
+
+.container {
+  max-width: 1250px;
+  margin: 25px auto;
+  background: #1c2b42;
+  padding: 25px;
+  border-radius: 14px;
+}
+
+h1 {
+  color: #f4c76b;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.subtitle {
+  text-align: center;
+  color: #cbd5e1;
+  margin-bottom: 25px;
+  line-height: 1.5;
+}
+
+label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+input {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #64748b;
+  border-radius: 7px;
+  background: #101827;
+  color: white;
+}
+
+button {
+  padding: 12px 20px;
+  border-radius: 7px;
+  margin-top: 15px;
+  background: #f4c76b;
+  color: #101827;
+  border: none;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.viewer {
+  display: flex;
+  gap: 20px;
+  margin-top: 25px;
+  align-items: flex-start;
+}
+
+.sidebar {
+  width: 155px;
+  min-width: 155px;
+  max-height: 720px;
+  overflow-y: auto;
+  background: #101827;
+  padding: 10px;
+  border-radius: 8px;
+}
+
+.thumbnail-item {
+  margin-bottom: 14px;
+  text-align: center;
+  color: #cbd5e1;
+  font-size: 12px;
+}
+
+.sidebar canvas {
+  width: 100%;
+  display: block;
+  cursor: pointer;
+  border: 2px solid transparent;
+  background: white;
+}
+
+.sidebar canvas:hover,
+.sidebar canvas.active {
+  border-color: #f4c76b;
+}
+
+.preview {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  background: #101827;
+  padding: 18px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.book-spread {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: 2px;
+  max-width: 100%;
+  margin: 15px auto;
+}
+
+.page-shell {
+  flex: 1;
+  min-width: 0;
+  max-width: 48%;
+  background: white;
+  box-shadow: 0 5px 18px rgba(0,0,0,0.4);
+}
+
+.page-shell.single {
+  max-width: 65%;
+}
+
+.page-shell canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 75vh;
+  object-fit: contain;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+#pageInfo {
+  color: #f4c76b;
+  font-weight: bold;
+}
+
+.info {
+  color: #cbd5e1;
+  margin-top: 15px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.status {
+  color: #f4c76b;
+  text-align: center;
+  margin-top: 15px;
+  line-height: 1.5;
+}
+
+footer {
+  text-align: center;
+  color: #94a3b8;
+  font-size: 12px;
+  margin-top: 25px;
+}
+
+@media(max-width:700px) {
+  body {
+    padding: 10px;
+  }
+
+  .container {
+    padding: 15px;
+  }
+
+  .viewer {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    max-height: 170px;
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .thumbnail-item {
+    min-width: 65px;
+  }
+
+  .preview {
+    width: 100%;
+    padding: 8px;
+  }
+
+  .page-shell.single {
+    max-width: 85%;
+  }
+
+  .controls {
+    gap: 7px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>📖 Dayaan KDP Book Previewer</h1>
+
+<p class="subtitle">
+Preview your PDF like a printed book with cover and two-page spreads.
+</p>
+
+<label for="pdfFile">Upload your PDF book</label>
+
+<input
+  type="file"
+  id="pdfFile"
+  accept=".pdf,application/pdf"
+>
+
+<div class="status" id="status" aria-live="polite"></div>
+
+<div class="viewer" id="viewer" hidden>
+
+  <div class="sidebar" id="thumbnails"></div>
+
+  <div class="preview">
+
+    <div class="book-spread">
+
+      <div class="page-shell single" id="leftShell">
+        <canvas id="leftCanvas"></canvas>
+      </div>
+
+      <div class="page-shell" id="rightShell" hidden>
+        <canvas id="rightCanvas"></canvas>
+      </div>
+
+    </div>
+
+    <div class="controls">
+      <button id="prevBtn" disabled>← Previous</button>
+
+      <span id="pageInfo">Cover</span>
+
+      <button id="nextBtn" disabled>Next →</button>
+    </div>
+
+    <div class="info" id="pdfInfo"></div>
+
+  </div>
+</div>
+
+<footer>
+Dayaan AI Command Centre
+</footer>
+
+</div>
+
+<script>
+
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+const fileInput = document.getElementById("pdfFile");
+const statusBox = document.getElementById("status");
+const viewer = document.getElementById("viewer");
+const thumbnails = document.getElementById("thumbnails");
+
+const leftCanvas = document.getElementById("leftCanvas");
+const rightCanvas = document.getElementById("rightCanvas");
+
+const leftShell = document.getElementById("leftShell");
+const rightShell = document.getElementById("rightShell");
+
+const leftCtx = leftCanvas.getContext("2d");
+const rightCtx = rightCanvas.getContext("2d");
+
+const prevBtn = document.getElementById("prevBtn");
+const nextBtn = document.getElementById("nextBtn");
+
+let pdfDoc = null;
+let currentStart = 1;
+let renderTasks = [];
+let loadingTask = null;
+
+function cancelRendering() {
+  renderTasks.forEach(task => {
+    try {
+      task.cancel();
+    } catch(e) {}
+  });
+
+  renderTasks = [];
+}
+
+async function renderPage(pageNumber, canvas, context) {
+
+  const page = await pdfDoc.getPage(pageNumber);
+
+  const viewport = page.getViewport({ scale: 1.15 });
+
+  canvas.width = Math.ceil(viewport.width);
+  canvas.height = Math.ceil(viewport.height);
+
+  const task = page.render({
+    canvasContext: context,
+    viewport: viewport
+  });
+
+  renderTasks.push(task);
+
+  await task.promise;
+}
+
+async function showSpread(startPage) {
+
+  if (!pdfDoc) return;
+
+  cancelRendering();
+
+  currentStart = startPage;
+
+  statusBox.textContent = "Loading pages...";
+
+  try {
+
+    if (startPage === 1) {
+
+      rightShell.hidden = true;
+      leftShell.classList.add("single");
+
+      await renderPage(1, leftCanvas, leftCtx);
+
+      document.getElementById("pageInfo").textContent =
+        "Cover — Page 1";
+
+    } else {
+
+      leftShell.classList.remove("single");
+      rightShell.hidden = false;
+
+      const rightPage = startPage + 1;
+
+      const leftPromise = renderPage(
+        startPage,
+        leftCanvas,
+        leftCtx
+      );
+
+      let rightPromise = Promise.resolve();
+
+      if (rightPage <= pdfDoc.numPages) {
+
+        rightPromise = renderPage(
+          rightPage,
+          rightCanvas,
+          rightCtx
+        );
+
+      } else {
+
+        rightCanvas.width = 0;
+        rightCanvas.height = 0;
+
+      }
+
+      await Promise.all([leftPromise, rightPromise]);
+
+      document.getElementById("pageInfo").textContent =
+        rightPage <= pdfDoc.numPages
+        ? `Pages ${startPage} – ${rightPage}`
+        : `Page ${startPage}`;
+    }
+
+    prevBtn.disabled = currentStart === 1;
+
+    nextBtn.disabled =
+      currentStart === 1
+      ? pdfDoc.numPages <= 1
+      : currentStart + 2 > pdfDoc.numPages;
+
+    document.querySelectorAll(".thumbnail-item canvas")
+      .forEach((canvas, index) => {
+
+        const page = index + 1;
+
+        const active =
+          currentStart === 1
+          ? page === 1
+          : page === currentStart ||
+            page === currentStart + 1;
+
+        canvas.classList.toggle("active", active);
+
+      });
+
+    statusBox.textContent = "Book preview ready.";
+
+  } catch(error) {
+
+    if (error.name !== "RenderingCancelledException") {
+      console.error(error);
+      statusBox.textContent = "Could not render this page.";
+    }
+  }
+}
+
+function getSpreadStart(pageNumber) {
+
+  if (pageNumber === 1) return 1;
+
+  return pageNumber % 2 === 0
+    ? pageNumber
+    : pageNumber - 1;
+}
+
+async function createThumbnails() {
+
+  thumbnails.innerHTML = "";
+
+  for (let i = 1; i <= pdfDoc.numPages; i++) {
+
+    statusBox.textContent =
+      `Creating thumbnails: ${i} of ${pdfDoc.numPages}`;
+
+    const page = await pdfDoc.getPage(i);
+
+    const viewport = page.getViewport({ scale: 0.16 });
+
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+
+    await page.render({
+      canvasContext: context,
+      viewport: viewport
+    }).promise;
+
+    const item = document.createElement("div");
+    item.className = "thumbnail-item";
+
+    canvas.title = `Page ${i}`;
+
+    canvas.addEventListener("click", () => {
+      showSpread(getSpreadStart(i));
+    });
+
+    const label = document.createElement("div");
+    label.textContent = `Page ${i}`;
+
+    item.appendChild(canvas);
+    item.appendChild(label);
+
+    thumbnails.appendChild(item);
+  }
+}
+
+fileInput.addEventListener("change", async () => {
+
+  const file = fileInput.files[0];
+
+  if (!file) return;
+
+  if (file.size > 100 * 1024 * 1024) {
+    statusBox.textContent = "Maximum PDF size is 100 MB.";
+    return;
+  }
+
+  if (file.size === 0) {
+    statusBox.textContent = "The selected file is empty.";
+    return;
+  }
+
+  if (
+    file.type !== "application/pdf" &&
+    !file.name.toLowerCase().endsWith(".pdf")
+  ) {
+    statusBox.textContent = "Please select a valid PDF.";
+    return;
+  }
+
+  cancelRendering();
+
+  if (pdfDoc) {
+    try {
+      await pdfDoc.destroy();
+    } catch(e) {}
+
+    pdfDoc = null;
+  }
+
+  if (loadingTask) {
+    try {
+      await loadingTask.destroy();
+    } catch(e) {}
+
+    loadingTask = null;
+  }
+
+  viewer.hidden = true;
+  thumbnails.innerHTML = "";
+
+  statusBox.textContent = "Opening your PDF...";
+
+  try {
+
+    const data = new Uint8Array(await file.arrayBuffer());
+
+    loadingTask = pdfjsLib.getDocument({
+      data: data
+    });
+
+    pdfDoc = await loadingTask.promise;
+
+    document.getElementById("pdfInfo").textContent =
+      `File: ${file.name} | Pages: ${pdfDoc.numPages} | Size: ${(file.size / 1048576).toFixed(2)} MB`;
+
+    viewer.hidden = false;
+
+    await createThumbnails();
+
+    await showSpread(1);
+
+  } catch(error) {
+
+    console.error(error);
+
+    statusBox.textContent =
+      "Could not open this PDF. Please try another file.";
+
+    viewer.hidden = true;
+  }
+});
+
+prevBtn.addEventListener("click", () => {
+
+  if (currentStart === 1) return;
+
+  const previousStart =
+    currentStart === 2
+    ? 1
+    : currentStart - 2;
+
+  showSpread(previousStart);
+});
+
+nextBtn.addEventListener("click", () => {
+
+  if (currentStart === 1) {
+
+    showSpread(2);
+
+  } else if (currentStart + 2 <= pdfDoc.numPages) {
+
+    showSpread(currentStart + 2);
+
+  }
+});
+
+</script>
+
+</body>
+</html>
