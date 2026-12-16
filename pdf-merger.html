@@ -1,0 +1,259 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF Merger | Dayaan AI</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+}
+header {
+  padding: 25px;
+  background: #17243a;
+  border-bottom: 1px solid #34445c;
+}
+header h1 { color: #f4c76b; margin: 0 0 8px; }
+header p { color: #b8c5d8; }
+a { color: #f4c76b; text-decoration: none; }
+main { max-width: 850px; margin: 35px auto; padding: 20px; }
+.panel {
+  background: #1c2b42;
+  border: 1px solid #34445c;
+  border-radius: 12px;
+  padding: 25px;
+  margin-bottom: 20px;
+}
+h2 { color: #f4c76b; }
+input[type="file"] {
+  width: 100%;
+  padding: 15px;
+  margin: 15px 0;
+  background: #101827;
+  border: 1px dashed #71829b;
+  border-radius: 8px;
+  color: white;
+}
+button {
+  padding: 12px 18px;
+  border: none;
+  border-radius: 7px;
+  background: #f4c76b;
+  color: #17243a;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 5px 5px 5px 0;
+}
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+.file {
+  padding: 12px;
+  margin: 9px 0;
+  background: #243650;
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+.remove {
+  float: right;
+  background: #9b4545;
+  color: white;
+  padding: 6px 10px;
+}
+#message {
+  margin-top: 15px;
+  color: #9bd6a5;
+  line-height: 1.5;
+}
+.hint { color: #bdc9da; line-height: 1.6; }
+footer { text-align: center; color: #9baac0; padding: 25px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📄 PDF Merger</h1>
+  <p>Dayaan AI Command Centre · Combine multiple PDFs into one file</p>
+  <a href="index.html">← Back to Dashboard</a>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>01 · Select PDF Files</h2>
+    <p class="hint">Choose two or more PDF files. They will be merged in the order displayed below.</p>
+
+    <input type="file" id="pdfFiles" accept=".pdf,application/pdf" multiple>
+
+    <div id="fileList">
+      <p class="hint">No PDF files selected yet.</p>
+    </div>
+
+    <button id="mergeButton" onclick="mergePDFs()" disabled>
+      Merge PDF Files
+    </button>
+
+    <button onclick="clearFiles()" style="background:#53647d;color:white;">
+      Clear All
+    </button>
+
+    <div id="message" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="panel">
+    <h2>02 · How to Use</h2>
+    <p class="hint">
+      1. Select two or more PDF files.<br>
+      2. Check the file order.<br>
+      3. Click Merge PDF Files.<br>
+      4. Download your combined PDF.
+    </p>
+    <p class="hint">
+      Your selected files are processed locally in your browser.
+      No files are uploaded to a server by this tool.
+    </p>
+  </section>
+</main>
+
+<footer>Dayaan AI Command Centre · PDF Tools</footer>
+
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+
+<script>
+let selectedFiles = [];
+
+const fileInput = document.getElementById("pdfFiles");
+const fileList = document.getElementById("fileList");
+const mergeButton = document.getElementById("mergeButton");
+const message = document.getElementById("message");
+
+fileInput.addEventListener("change", function() {
+  const newFiles = Array.from(this.files);
+
+  newFiles.forEach(file => {
+    if (file.type !== "application/pdf" &&
+        !file.name.toLowerCase().endsWith(".pdf")) {
+      return;
+    }
+
+    if (!selectedFiles.some(f =>
+      f.name === file.name &&
+      f.size === file.size &&
+      f.lastModified === file.lastModified
+    )) {
+      selectedFiles.push(file);
+    }
+  });
+
+  this.value = "";
+  message.textContent = "";
+  renderFiles();
+});
+
+function renderFiles() {
+  if (selectedFiles.length === 0) {
+    fileList.innerHTML = '<p class="hint">No PDF files selected yet.</p>';
+  } else {
+    fileList.innerHTML = selectedFiles.map((file, index) => `
+      <div class="file">
+        <strong>${index + 1}. ${escapeHTML(file.name)}</strong>
+        <span class="hint"> (${(file.size / 1024).toFixed(1)} KB)</span>
+        <button class="remove" onclick="removeFile(${index})">Remove</button>
+        <div style="clear:both"></div>
+      </div>
+    `).join("");
+  }
+
+  mergeButton.disabled = selectedFiles.length < 2;
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+function removeFile(index) {
+  selectedFiles.splice(index, 1);
+  message.textContent = "";
+  renderFiles();
+}
+
+function clearFiles() {
+  selectedFiles = [];
+  fileInput.value = "";
+  message.textContent = "";
+  renderFiles();
+}
+
+async function mergePDFs() {
+  if (selectedFiles.length < 2) {
+    message.textContent = "Please select at least two PDF files.";
+    return;
+  }
+
+  if (!window.PDFLib) {
+    message.textContent = "PDF library could not load. Check your internet connection and refresh.";
+    return;
+  }
+
+  mergeButton.disabled = true;
+  mergeButton.textContent = "Merging...";
+  message.textContent = "Please wait while your PDFs are being merged.";
+
+  try {
+    const mergedPdf = await PDFLib.PDFDocument.create();
+
+    for (const file of selectedFiles) {
+      const bytes = await file.arrayBuffer();
+      const sourcePdf = await PDFLib.PDFDocument.load(bytes);
+      const pages = await mergedPdf.copyPages(
+        sourcePdf,
+        sourcePdf.getPageIndices()
+      );
+
+      pages.forEach(page => mergedPdf.addPage(page));
+    }
+
+    const mergedBytes = await mergedPdf.save();
+    const blob = new Blob([mergedBytes], {
+      type: "application/pdf"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "Dayaan-Merged-PDF.pdf";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    message.textContent =
+      "Success! Your merged PDF has been created and downloaded.";
+
+  } catch (error) {
+    console.error(error);
+    message.textContent =
+      "Unable to merge these PDFs. One file may be damaged, password-protected or unsupported.";
+  } finally {
+    mergeButton.disabled = selectedFiles.length < 2;
+    mergeButton.textContent = "Merge PDF Files";
+  }
+}
+
+renderFiles();
+</script>
+
+</body>
+</html>
